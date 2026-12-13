@@ -328,107 +328,131 @@ async function exportXlsx(){
  const wb=new ExcelJS.Workbook();
  wb.creator='GUINDI Arquitectos';wb.created=new Date();
  wb.calcProperties.fullCalcOnLoad=true;
+ /* ---------- hoja 1: la lista, con la estructura del archivo de José ---------- */
  const ws=wb.addWorksheet('Punch List',{
-  pageSetup:{paperSize:1,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,margins:{left:.4,right:.4,top:.5,bottom:.5,header:.2,footer:.2}},
-  views:[{state:'frozen',ySplit:5}]
+  pageSetup:{paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,scale:65,
+   margins:{left:.7,right:.7,top:.75,bottom:.75,header:.3,footer:.3}},
+  views:[{state:'frozen',xSplit:0,ySplit:6}]
  });
- ws.columns=[{width:10},{width:27},{width:62},{width:23},{width:13},{width:13},{width:15},{width:42}];
- const AZ='FF1F3A5F',GRIS='FFE8EDF3',BORDE='FFD8DDE3';
- const thin={style:'thin',color:{argb:BORDE}};
- const bordes={top:thin,left:thin,bottom:thin,right:thin};
- ws.mergeCells('A1:H1');
- const t1=ws.getCell('A1');
- t1.value='LISTA DE DETALLES';t1.font={bold:true,size:16,color:{argb:AZ}};t1.alignment={horizontal:'center',vertical:'middle'};
- ws.getRow(1).height=34;
- ws.mergeCells('A2:B2');ws.getCell('A2').value='PROYECTO:';ws.getCell('A2').font={bold:true,size:11};
- ws.mergeCells('C2:E2');ws.getCell('C2').value=p.name||'';ws.getCell('C2').font={bold:true,size:12,color:{argb:AZ}};
- ws.mergeCells('A3:B3');ws.getCell('A3').value='CONTRATISTA GENERAL';ws.getCell('A3').font={bold:true,size:11};
- ws.mergeCells('C3:E3');ws.getCell('C3').value='GUINDI ARQUITECTOS';ws.getCell('C3').font={bold:true,size:11};
- ws.mergeCells('G2:H2');ws.getCell('G2').value='Emitido: '+fNum(fechaHoyISO());ws.getCell('G2').alignment={horizontal:'right'};
- ws.getCell('G2').font={size:9,color:{argb:'FF6B7280'}};
- ws.mergeCells('G3:H3');ws.getCell('G3').value='Detalles: '+list.length;ws.getCell('G3').alignment={horizontal:'right'};
- ws.getCell('G3').font={size:9,color:{argb:'FF6B7280'}};
- ws.getRow(4).height=6;
- const HDR=['SEMANA','ÁREA','DESCRIPCIÓN','CONTRATISTA','FECHA INICIO','FECHA TÉRMINO','ESTATUS','COMENTARIO'];
- const hr=ws.getRow(5);hr.height=22;
- HDR.forEach((h,k)=>{const c=hr.getCell(k+1);c.value=h;
-  c.font={bold:true,size:10,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:AZ}};
-  c.alignment={horizontal:'center',vertical:'middle'};c.border=bordes});
- ws.autoFilter={from:{row:5,column:1},to:{row:5,column:8}};
- let r=6,lw=null,la=null;
- list.forEach(i=>{
-  if(i.sem!==lw){lw=i.sem;la=null;
-   ws.mergeCells(r,1,r,8);
-   const c=ws.getCell(r,1);
-   const n=list.filter(x=>x.sem===i.sem).length;
-   c.value='SEMANA '+i.sem+'   ·   '+n+(n===1?' detalle':' detalles');
-   c.font={bold:true,size:10,color:{argb:'FFFFFFFF'}};
-   c.fill={type:'pattern',pattern:'solid',fgColor:{argb:AZ}};
-   c.alignment={vertical:'middle'};ws.getRow(r).height=18;r++}
-  const k=(i.g||'')+'|'+i.area;
-  if(k!==la){la=k;
-   ws.mergeCells(r,1,r,8);
-   const c=ws.getCell(r,1);
-   c.value=gTxt(i).toUpperCase();
-   c.font={bold:true,size:9.5,color:{argb:AZ}};
-   c.fill={type:'pattern',pattern:'solid',fgColor:{argb:GRIS}};
-   c.alignment={vertical:'middle'};ws.getRow(r).height=16;r++}
-  const row=ws.getRow(r);
-  const vals=[i.sem,aLab({g:i.g,a:i.area}),i.desc||'',i.contr||'',i.ini||null,i.fin||null,i.est,i.com||''];
-  vals.forEach((v,c2)=>{
-   const cell=row.getCell(c2+1);
-   if(c2===4||c2===5){
-    if(v){cell.value=serialFecha(v);cell.numFmt='dd/mm/yyyy';cell.alignment={horizontal:'center'}}
-    else cell.value='';
-   }else{
-    cell.value=(v==null?'':v);
-   }
-   cell.font={size:9.5,bold:(c2===6),color:{argb:c2===2?'FF1B2430':'FF3C4859'}};
-   cell.alignment=Object.assign({vertical:'middle',wrapText:(c2===2||c2===7)},(c2===0||c2===6)?{horizontal:'center'}:{});
-   cell.border=bordes;
+ const W={A:10.3828125,B:9.3046875,C:24.2734375,D:75.515625,E:13.6171875,F:9.3046875,G:11.0546875,H:11.59375,I:1.6171875,J:45.30859375};
+ Object.keys(W).forEach(k=>{ws.getColumn(k).width=W[k]});
+ ws.getColumn('B').hidden=true;
+ [21,16.9,12,12,5.45,19.5,12.75].forEach((h,i)=>{ws.getRow(i+1).height=h});
+ const NEG='FF000000',GRIS='FFCFCFCF',BLANCO='FFFFFFFF';
+ const thin={style:'thin',color:{argb:NEG}},med={style:'medium',color:{argb:NEG}};
+ const bThin={top:thin,left:thin,bottom:thin,right:thin};
+ const bI={top:thin,left:thin,bottom:thin,right:med};
+ const bJ={top:thin,left:med,bottom:thin,right:med};
+ const cal={name:'Calibri'};
+ ws.mergeCells('B1:H1');
+ const t1=ws.getCell('B1');
+ t1.value='LISTA DE DETALLES PENDIENTES';
+ t1.font={name:'Calibri',bold:true,size:20,color:{argb:NEG}};
+ t1.alignment={horizontal:'center',vertical:'center'};
+ ws.mergeCells('B2:C3');ws.mergeCells('D2:F3');ws.mergeCells('G2:H5');ws.mergeCells('J2:J5');
+ ws.mergeCells('B4:C5');ws.mergeCells('D4:F5');
+ const l1=ws.getCell('B2');
+ l1.value='PROYECTO: ';l1.font={name:'Calibri',bold:true,size:9,color:{argb:NEG}};
+ l1.alignment={horizontal:'left',vertical:'center'};l1.border={right:thin};
+ const v1=ws.getCell('D2');
+ v1.value=p.name||'';v1.font={name:'Calibri',bold:true,size:15,color:{argb:NEG}};
+ v1.alignment={horizontal:'center',vertical:'center',wrapText:true};
+ v1.border={right:thin,bottom:thin};
+ const l2=ws.getCell('B4');
+ l2.value='CONTRATISTA GENERAL ';l2.font={name:'Calibri',bold:true,size:9,color:{argb:NEG}};
+ l2.alignment={horizontal:'left',vertical:'center'};
+ const v2=ws.getCell('D4');
+ v2.value='GUINDI ARQUITECTOS';v2.font={name:'Calibri',bold:true,size:9,color:{argb:NEG}};
+ v2.alignment={horizontal:'center',vertical:'center'};v2.border={right:thin,bottom:thin};
+ const HDR={A:'SEMANA',B:'SEMANA',C:'AREA',D:'DESCRIPCIÓN',E:'CONTRATISTA',F:'FECHA\nINICIO',G:'FECHA\nTERMINO',H:'ESTATUS',J:'COMENTARIO'};
+ Object.keys(HDR).forEach(k=>{
+  const c=ws.getCell(k+'6');
+  c.value=HDR[k];
+  c.font={name:'Calibri',bold:true,size:8,color:{argb:NEG}};
+  c.fill={type:'pattern',pattern:'solid',fgColor:{argb:GRIS}};
+  c.alignment={horizontal:'center',vertical:'center',wrapText:(k==='F'||k==='G')};
+  c.border=(k==='J')?{top:thin,left:med,bottom:thin,right:med}:bThin;
+ });
+ const ci=ws.getCell('I6');
+ ci.font={name:'Calibri',size:8};ci.fill={type:'pattern',pattern:'solid',fgColor:{argb:BLANCO}};
+ ci.alignment={horizontal:'center',vertical:'center'};ci.border=bI;
+ const ord=i=>{const k=p.areas.findIndex(a=>a.a===i.area&&(a.g||'')===(i.g||''));return k<0?'':k+1};
+ const semanas=[...new Set(list.map(i=>i.sem))].sort((a,b)=>a-b);
+ let r=7;
+ const estData=(c,opts)=>{
+  const o=opts||{};
+  c.font={name:'Calibri',size:8,bold:!!o.bold,color:{argb:NEG}};
+  c.alignment={horizontal:o.h||'center',vertical:'center'};
+  c.fill={type:'pattern',pattern:'solid',fgColor:{argb:o.fill||BLANCO}};
+  c.border=o.border||bThin;
+ };
+ semanas.forEach(sem=>{
+  const delSem=list.filter(i=>i.sem===sem);
+  const areas=[];
+  delSem.forEach(i=>{const k=(i.g||'')+'|'+i.area;if(!areas.some(a=>a.k===k))areas.push({k:k,g:i.g,area:i.area})});
+  areas.sort((a,b)=>(p.areas.findIndex(x=>x.a===a.area&&(x.g||'')===(a.g||'')))-(p.areas.findIndex(x=>x.a===b.area&&(x.g||'')===(b.g||''))));
+  areas.forEach(ar=>{
+   const its=delSem.filter(i=>((i.g||'')+'|'+i.area)===ar.k);
+   const rowH=ws.getRow(r);
+   const ca=rowH.getCell(1);ca.value=sem;estData(ca);
+   const cb=rowH.getCell(2);cb.value=its[0]?ord(its[0]):'';estData(cb);
+   const cc=rowH.getCell(3);cc.value='';estData(cc);
+   const cd=rowH.getCell(4);cd.value=gTxt(its[0]).toUpperCase();estData(cd,{bold:true});
+   for(let k=5;k<=10;k++)estData(rowH.getCell(k),{border:k===9?bI:(k===10?bJ:bThin)});
+   rowH.height=12.75;r++;
+   its.forEach(i=>{
+    const row=ws.getRow(r);
+    const v={1:null,2:ord(i),3:aLab({g:i.g,a:i.area}),4:i.desc||'',5:i.contr||'',6:i.ini||null,7:i.fin||null,8:i.est,9:null,10:i.com||''};
+    for(let k=1;k<=10;k++){
+     const c=row.getCell(k);
+     if(k===6||k===7){
+      if(v[k]){c.value=serialFecha(v[k]);c.numFmt='mm-dd-yy'}else c.value='';
+     }else{
+      c.value=(v[k]==null?'':v[k]);
+     }
+     estData(c,{h:(k===4||k===10)?'left':'center',border:k===9?bI:(k===10?bJ:bThin)});
+    }
+    row.height=12.75;r++;
+   });
   });
-  const lx=(t,w)=>Math.max(1,Math.ceil(String(t||'').length/(w*1.05)));
-  row.height=Math.max(15,13.2*Math.max(lx(i.desc,62),lx(i.com,42),lx(i.contr,23))+3.5);
-  r++;
  });
+ ws.pageSetup.printArea='A1:J'+(r-1);
+ ws.headerFooter.oddHeader='&C'+(p.name||'').toUpperCase()+'&R Ciudad de México a  &D';
+ ws.headerFooter.oddFooter='&C GUINDI | ARQUITECTOS&R Página &P de &N';
  try{
   const url=await logoURL();
   const id=wb.addImage({base64:url.split(',')[1],extension:'png'});
-  ws.addImage(id,{tl:{col:0.25,row:0.25},ext:{width:118,height:118*(222/880)}});
+  ws.addImage(id,{tl:{col:9,row:0},ext:{width:259,height:259*(222/880)}});
  }catch(e){console.warn('logo',e)}
- const cs=wb.addWorksheet('Conteo por estatus',{pageSetup:{paperSize:1,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0}});
- cs.columns=[{width:22},{width:12},{width:3},{width:28},{width:13},{width:13},{width:13},{width:13},{width:13},{width:13},{width:12}];
- cs.mergeCells('A1:B1');
- const ct=cs.getCell('A1');ct.value='CONTEO POR ESTATUS';ct.font={bold:true,size:14,color:{argb:AZ}};
- cs.getCell('A3').value='ESTATUS';cs.getCell('B3').value='DETALLES';
- ['A3','B3'].forEach(a=>{const c=cs.getCell(a);c.font={bold:true,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:AZ}};c.alignment={horizontal:'center'}});
- EST.forEach((e,k)=>{
-  const rr=4+k;
-  cs.getCell('A'+rr).value=e;
-  cs.getCell('B'+rr).value={formula:'COUNTIF(\'Punch List\'!$G:$G,A'+rr+')'};
-  cs.getCell('B'+rr).alignment={horizontal:'center'};
+ /* ---------- Hoja 1: conteo por estatus ---------- */
+ const h1=wb.addWorksheet('Hoja 1');
+ h1.getColumn('C').width=32.90234375;
+ h1.getCell('D3').value='COUNTA de ';
+ h1.getCell('B4').value='Total ';
+ const ests=EST.slice().sort((a,b)=>a.localeCompare(b,'es'));
+ ests.forEach((e,k)=>{
+  const rr=5+k;
+  h1.getCell('B'+rr).value='Total '+e;
+  const c=h1.getCell('D'+rr);
+  c.value={formula:"COUNTIF('Punch List'!$H:$H,\""+e+"\")"};
+  c.alignment={horizontal:'center'};
  });
- cs.getCell('A10').value='SUMA TOTAL';cs.getCell('A10').font={bold:true};
- cs.getCell('B10').value={formula:'SUM(B4:B9)'};cs.getCell('B10').font={bold:true};cs.getCell('B10').alignment={horizontal:'center'};
- cs.getCell('A10').fill={type:'pattern',pattern:'solid',fgColor:{argb:GRIS}};
- cs.getCell('B10').fill={type:'pattern',pattern:'solid',fgColor:{argb:GRIS}};
+ const last=4+ests.length;
+ const sum=h1.getCell('B'+(last+1));sum.value='Suma total';sum.font={bold:true};
+ const sumv=h1.getCell('D'+(last+1));sumv.value={formula:'SUM(D5:D'+last+')'};sumv.font={bold:true};
+ sumv.alignment={horizontal:'center'};
+ const tot=h1.getCell('D4');tot.value={formula:'COUNTA(\'Punch List\'!$H$7:$H$5000)'};
+ tot.alignment={horizontal:'center'};
+ for(let rr=3;rr<=last+1;rr++)h1.getRow(rr).height=15;
+ /* ---------- Hoja1: conteo por contratista ---------- */
+ const h2=wb.addWorksheet('Hoja1');
+ h2.getColumn('A').width=35.05859375;h2.getColumn('B').width=10.515625;
  const ctr=porContratista(list);
- const heads=['CONTRATISTA','PENDIENTE','EN PROCESO','COTIZACION','COMPRA','DEFINICION','TERMINADO','TOTAL'];
- const cols=['D','E','F','G','H','I','J','K'];
- cols.forEach((a,k)=>{const c=cs.getCell(a+'3');c.value=heads[k];
-  c.font={bold:true,size:9,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:AZ}};
-  c.alignment={horizontal:'center',vertical:'middle',wrapText:true}});
- cs.getRow(3).height=28;
  ctr.forEach((c,k)=>{
-  const rr=4+k;
-  cs.getCell('D'+rr).value=c.name;
-  ['PENDIENTE','EN PROCESO','COTIZACION','COMPRA','DEFINICION','TERMINADO'].forEach((e,j)=>{
-   const col=cols[1+j];
-   cs.getCell(col+rr).value={formula:'COUNTIFS(\'Punch List\'!$D:$D,$D'+rr+',\'Punch List\'!$G:$G,'+col+'$3)'};
-   cs.getCell(col+rr).alignment={horizontal:'center'};
-  });
-  cs.getCell('K'+rr).value={formula:'SUM(E'+rr+':J'+rr+')'};
-  cs.getCell('K'+rr).font={bold:true};cs.getCell('K'+rr).alignment={horizontal:'center'};
+  const rr=k+1;
+  h2.getCell('A'+rr).value=c.name;
+  h2.getCell('B'+rr).value={formula:"COUNTIFS('Punch List'!$E:$E,A"+rr+")"};
+  h2.getRow(rr).height=12.75;
  });
  const buf=await wb.xlsx.writeBuffer();
  descargar(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),
