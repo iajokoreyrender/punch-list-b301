@@ -1,0 +1,73 @@
+<!doctype html><html lang="es-MX"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Punch list · GUINDI</title>
+<meta name="theme-color" content="#1f3a5f">
+<meta name="description" content="Punch list de obra de GUINDI Arquitectos: detalles por contratista, áreas por proyecto, Excel y PDF.">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="app.css">
+</head><body>
+<header><div class="t"><h1>Punch list</h1><small>GUINDI Arquitectos</small></div><img src="logo.png" alt="GUINDI"></header>
+<div class="pbar"><label>Proyecto</label><select id="selProj"></select><button id="btnProj" aria-label="Proyectos y áreas">⚙</button></div>
+<div class="tabs" id="tabs"><button data-v="contr" class="on">Por contratista</button><button data-v="area">Por área</button><button data-v="sem">Por semana</button></div>
+<div class="counts" id="counts"></div>
+<div class="frow"><select id="fWeek"></select><select id="fContr"></select></div>
+<div id="list"></div>
+<div class="bar"><button class="dark" id="bAdd">＋ Detalle</button><button class="pri" id="bExp">Exportar</button></div>
+
+<div id="pe" class="sheet">
+ <div class="stop"><b id="peT">Detalle</b><button class="pri" id="peSave">Guardar</button></div>
+ <div class="sscroll">
+  <div class="row2">
+   <div><label>Semana</label><input type="number" id="peSem" min="0" step="1" inputmode="numeric"></div>
+   <div><label>Estatus</label><select id="peEst"></select></div>
+  </div>
+  <label>Área</label><select id="peArea"></select>
+  <label>Descripción del detalle</label><textarea id="peDesc" placeholder="Ej. Detallar el zoclo junto al muro de la regadera"></textarea>
+  <label>Contratista o responsable</label><input type="text" id="peContr" list="peContrList" placeholder="Escribe el nombre" autocomplete="off"><datalist id="peContrList"></datalist>
+  <div class="hint">Se guarda solo: la próxima vez aparece en la lista.</div>
+  <div class="row2">
+   <div><label>Fecha de inicio</label><input type="date" id="peIni"></div>
+   <div><label>Fecha de término</label><input type="date" id="peFin"></div>
+  </div>
+  <label>Comentario</label><textarea id="peCom" placeholder="Notas, a quién se le pidió, qué falta"></textarea>
+  <button class="btn danger" id="peDelete" style="margin-top:16px" hidden>Eliminar detalle</button>
+ </div>
+</div>
+
+<div id="ex" class="sheet">
+ <div class="stop"><b>Exportar</b><button id="exClose">Cerrar</button></div>
+ <div class="sscroll">
+  <p class="hint" id="exNote" style="font-size:13px;color:#5b6675;margin:14px 2px"></p>
+  <button class="btn big pri" id="exXlsx"><span class="ic">▦</span><span>Excel (.xlsx)<small>Lista de detalles con su formato y hoja de conteo por estatus</small></span></button>
+  <button class="btn big dark" id="exPdf"><span class="ic">▤</span><span>PDF<small>Páginas numeradas, para imprimir o mandar</small></span></button>
+  <div class="sep"><span>Respaldo</span></div>
+  <p class="hint" style="font-size:12.5px;margin-top:10px">El Excel y el PDF son copias para ver, imprimir y compartir: no regresan los datos a la app. El respaldo .json sí. Guárdalo de vez en cuando y con él recuperas todo tal cual, en este o en otro teléfono.</p>
+  <button class="btn big dark" id="exBk"><span class="ic">⤓</span><span>Guardar respaldo (.json)<small>Todo: proyectos, áreas, detalles y contratistas</small></span></button>
+  <button class="btn big" id="exBkIn"><span class="ic">⤒</span><span>Cargar respaldo<small>Reemplaza lo que hay ahora en este teléfono</small></span></button>
+  <input type="file" id="bkFile" accept=".json,application/json" hidden>
+ </div>
+</div>
+
+<div id="pm" class="sheet">
+ <div class="stop"><b>Proyectos</b><button id="pmClose">Cerrar</button></div>
+ <div class="sscroll">
+  <div id="pmList"></div>
+  <button class="btn dark" id="pmNew">＋ Nuevo proyecto</button>
+  <button class="btn" id="pmTpl">Usar las áreas de Ventanas B-301</button>
+  <div id="pmEdit" hidden>
+   <label>Nombre del proyecto</label><input type="text" id="pmName" placeholder="Ej. Ventanas B-301">
+   <label>Subtítulo o dirección (opcional)</label><input type="text" id="pmSub" placeholder="Se imprime en el Excel y en el PDF">
+   <label>Áreas, en el orden en que las quieres</label>
+   <textarea id="pmAreas" style="min-height:200px" placeholder="RECÁMARA PRINCIPAL: Vestidor, Baño, Recámara&#10;SALA&#10;COCINA: Cocina, Alacena"></textarea>
+   <div class="hint">Una línea por grupo: <b>GRUPO: área, área</b>. Una área sola también vale. El orden de las líneas es la prioridad y así sale en las listas.</div>
+   <div class="prev" id="pmPrev"></div>
+   <div class="row2" style="margin-top:12px"><button class="btn pri" id="pmSave">Guardar</button><button class="btn danger" id="pmDel">Borrar</button></div>
+  </div>
+ </div>
+</div>
+<div class="toast" id="toast"></div>
+<script src="app.js"></script>
+</body></html>
