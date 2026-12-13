@@ -461,6 +461,21 @@ async function exportXlsx(){
 }
 
 /* ---------- PDF ---------- */
+const ESTFILL={PENDIENTE:[255,0,0],'EN PROCESO':[255,192,0],TERMINADO:[146,208,80],COTIZACION:[237,125,49],COMPRA:[112,48,160],DEFINICION:[182,134,218]};
+const ESTDESC={DEFINICION:'Trabajo en proceso de definicion',COTIZACION:'Trabajo en proceso de cotización',COMPRA:'Puntos que requieren realizar compra',PENDIENTE:'Trabajo sin iniciarse','EN PROCESO':'Tarea en proceso de ejecución',TERMINADO:'Traea terminada'};
+const ESTORD=['DEFINICION','COTIZACION','COMPRA','PENDIENTE','EN PROCESO','TERMINADO'];
+function logoPlano(){
+ return logoURL().then(url=>new Promise(ok=>{
+  const i=new Image();
+  i.onload=()=>{try{
+   const cv=document.createElement('canvas');cv.width=i.naturalWidth;cv.height=i.naturalHeight;
+   const cx=cv.getContext('2d');cx.fillStyle='#ffffff';cx.fillRect(0,0,cv.width,cv.height);cx.drawImage(i,0,0);
+   ok(cv.toDataURL('image/png'));
+  }catch(e){ok(null)}};
+  i.onerror=()=>ok(null);
+  i.src=url;
+ })).catch(()=>null);
+}
 async function exportPdf(){
  const p=proj();
  if(!p){alert('Primero crea un proyecto.');return}
@@ -470,142 +485,135 @@ async function exportPdf(){
  await loadScript('vendor/jspdf.umd.min.js');
  const J=(window.jspdf||{}).jsPDF;
  if(!J)throw new Error('No se pudo cargar el generador de PDF');
- const logo=await logoURL().catch(()=>null);
- const d=new J({unit:'mm',format:'letter',orientation:'landscape'});
- const PW=279.4,PH=215.9,M=12,BOT=PH-15;
- const COLS=[['SEMANA',15],['ÁREA',31],['DESCRIPCIÓN',69],['CONTRATISTA',26],['INICIO',17],['TÉRMINO',17],['ESTATUS',22],['COMENTARIO',58.4]];
- const TW=COLS.reduce((s,c)=>s+c[1],0);
+ const logo=await logoPlano();
+ const d=new J({unit:'mm',format:'a4',orientation:'landscape'});
+ const PW=297,PH=210,MX=17.8,BOT=PH-17;
+ const COLS=[['SEMANA',13.4],['AREA',31.3],['DESCRIPCIÓN',93.4],['CONTRATISTA',17.6],['FECHA\nINICIO',14.0],['FECHA\nTERMINO',15.5],['ESTATUS',17.0],['',2.1],['COMENTARIO',57.1]];
+ const SIZES=[6.0,6.0,6.2,6.0,5.7,5.7,5.7,6.2,6.0];
+ const GRIS=[207,207,207],GRUPO=[128,128,128];
  let y=0;
- function header(){
-  d.setFillColor(255,255,255);d.rect(0,0,PW,27,'F');
-  if(logo){try{d.addImage(logo,'PNG',M,8,32,32*(222/880))}catch(e){}}
-  d.setTextColor(AZUL[0],AZUL[1],AZUL[2]);d.setFont('helvetica','bold');d.setFontSize(13);
-  d.text('LISTA DE DETALLES',PW/2,13.5,{align:'center'});
-  d.setFont('helvetica','normal');d.setFontSize(8.4);d.setTextColor(93,93,93);
-  d.text('PROYECTO: '+(p.name||'').toUpperCase(),PW/2,19,{align:'center'});
-  d.text('CONTRATISTA GENERAL: GUINDI ARQUITECTOS',PW/2,23.2,{align:'center'});
-  d.setFontSize(7.4);d.setTextColor(120);
-  d.text('Emitido: '+fLarga(fechaHoyISO()),PW-M,13,{align:'right'});
-  d.text('Detalles: '+list.length,PW-M,17.4,{align:'right'});
-  d.setDrawColor(AZUL[0],AZUL[1],AZUL[2]);d.setLineWidth(.7);d.line(M,27.4,PW-M,27.4);
-  y=33;
+ function pie(i,N){
+  d.setDrawColor(160,160,160);d.setLineWidth(.2);d.line(MX,PH-12,PW-MX,PH-12);
+  d.setFont('helvetica','normal');d.setFontSize(7.5);d.setTextColor(60,60,60);
+  d.text('GUINDI | ARQUITECTOS',PW/2,PH-7,{align:'center'});
+  d.text('Página '+i+' de '+N,PW-MX,PH-7,{align:'right'});
+ }
+ function encabezadoPagina(){
+  d.setFont('helvetica','bold');d.setFontSize(8.5);d.setTextColor(0,0,0);
+  d.text((p.name||'').toUpperCase(),PW/2,12,{align:'center'});
+  d.text('Ciudad de México a '+fNum(fechaHoyISO()),PW-MX,12,{align:'right'});
+ }
+ function celda(x,yy,w,h,txt,opt){
+  opt=opt||{};
+  if(opt.fill){d.setFillColor(opt.fill[0],opt.fill[1],opt.fill[2]);d.rect(x,yy,w,h,'F')}
+  d.setLineWidth(.15);d.setDrawColor(0,0,0);d.rect(x,yy,w,h,'S');
+  const t=(txt==null?'':String(txt));
+  if(!t)return;
+  d.setFont('helvetica',opt.bold?'bold':'normal');d.setFontSize(opt.size||6.2);d.setTextColor(0,0,0);
+  const al=opt.align||'center';
+  const ls=d.splitTextToSize(t,w-2.2);
+  const base=yy+h/2-((ls.length-1)*2.4)/2+1.1;
+  ls.forEach((ln,j)=>{
+   const tx=al==='left'?x+1.2:(al==='right'?x+w-1.2:x+w/2);
+   d.text(ln,tx,base+j*2.4,{align:al});
+  });
  }
  function colHead(){
-  d.setFillColor(AZUL[0],AZUL[1],AZUL[2]);d.rect(M,y,TW,7,'F');
-  d.setTextColor(255,255,255);d.setFont('helvetica','bold');d.setFontSize(6.4);
-  let x=M;COLS.forEach(c=>{d.text(c[0],x+2,y+4.6,{charSpace:.2});x+=c[1]});
-  y+=7;
- }
- let curWk=null,curWkCount=0,needWk=false;
- function barraSemana(n,count){
-  d.setFillColor(AZUL[0],AZUL[1],AZUL[2]);d.rect(M,y,TW,6.6,'F');
-  d.setTextColor(255,255,255);d.setFont('helvetica','bold');d.setFontSize(8.2);
-  d.text('SEMANA '+n,M+2,y+4.6);
-  d.setFont('helvetica','normal');d.setFontSize(7);
-  d.text(count+(count===1?' detalle':' detalles'),M+TW-4,y+4.6,{align:'right'});
-  y+=6.6;
- }
- function salto(h){if(y+h>BOT){d.addPage();header();colHead();needWk=true}}
- function semana(n,count){
-  curWk=n;curWkCount=count;needWk=false;
-  salto(9);
-  barraSemana(n,count);
- }
- function areaRow(i,count){
-  salto(15);
-  if(needWk){needWk=false;barraSemana(curWk,curWkCount)}
-  d.setFillColor(232,237,243);d.rect(M,y,TW,6,'F');
-  d.setFont('helvetica','bold');d.setFontSize(7.6);d.setTextColor(60,70,85);
-  d.text(gTxt(i).toUpperCase(),M+3,y+4.2);
-  d.setFont('helvetica','normal');d.setFontSize(6.6);d.setTextColor(140);
-  d.text(String(count),M+TW-2,y+4.2,{align:'right'});
-  y+=6;
- }
- function fila(i){
-  const vals=[String(i.sem),aLab({g:i.g,a:i.area}),i.desc||'',i.contr||'',fCorta(i.ini),fCorta(i.fin),i.est,i.com||''];
-  d.setFont('helvetica','normal');d.setFontSize(7);
-  const lines=vals.map((t,k)=>d.splitTextToSize(String(t),COLS[k][1]-3.6));
-  const nl=Math.max.apply(null,lines.map(l=>l.length).concat([1]));
-  const rh=Math.max(5.4,nl*3.05+2.3);
-  if(y+rh>BOT){d.addPage();header();colHead();needWk=true}
-  if(needWk){needWk=false;barraSemana(curWk,curWkCount)}
-  d.setDrawColor(228,232,237);d.setLineWidth(.2);d.line(M,y+rh,PW-M,y+rh);
-  let x=M;
-  vals.forEach((t,k)=>{
-   const w=COLS[k][1];
-   if(k===6){
-    const c=ESTCOL[t]||['#e2e8f0','#475569'];
-    d.setFillColor.apply(d,rgb(c[0]));d.rect(x+1,y+.9,w-2,rh-1.8,'F');
-    d.setFont('helvetica','bold');d.setFontSize(6.1);d.setTextColor.apply(d,rgb(c[1]));
-    d.text(t,x+2,y+rh/2+1.1);
+  let x=MX;
+  COLS.forEach((c,k)=>{
+   const w=c[1];
+   if(c[0]){
+    celda(x,y,w,7,c[0],{bold:true,fill:GRIS,size:5.8});
    }else{
-    d.setFont('helvetica','normal');d.setFontSize(k===7?6.4:7);d.setTextColor(k===2?30:93);
-    d.text(lines[k],x+1.8,y+3.6);
+    celda(x,y,w,7,'',{fill:GRIS});
    }
    x+=w;
   });
-  y+=rh;
+  y+=7;
  }
- header();colHead();
- let lw=null,la=null;
- list.forEach(i=>{
-  if(i.sem!==lw){lw=i.sem;la=null;semana(i.sem,list.filter(x=>x.sem===i.sem).length)}
-  const k=(i.g||'')+'|'+i.area;
-  if(k!==la){la=k;areaRow(i,list.filter(x=>x.sem===i.sem&&((x.g||'')+'|'+x.area)===k).length)}
-  fila(i);
- });
- d.addPage();header();
- const cnt={};EST.forEach(e=>cnt[e]=0);list.forEach(i=>cnt[i.est]=(cnt[i.est]||0)+1);
- d.setFont('helvetica','bold');d.setFontSize(11);d.setTextColor(AZUL[0],AZUL[1],AZUL[2]);
- d.text('CONTEO POR ESTATUS',M,38);
- let yy=44;
- d.setFillColor(AZUL[0],AZUL[1],AZUL[2]);d.rect(M,yy,110,7.5,'F');
- d.setTextColor(255,255,255);d.setFontSize(7);d.text('ESTATUS',M+2.5,yy+4.9);d.text('DETALLES',M+108,yy+4.9,{align:'right'});
- yy+=7.5;
- EST.concat(['TOTAL']).forEach(e=>{
-  const esTotal=e==='TOTAL',n=esTotal?list.length:cnt[e];
-  d.setFillColor(esTotal?232:255,esTotal?237:255,esTotal?243:255);
-  d.rect(M,yy,110,6.6,'F');
-  d.setDrawColor(228,232,237);d.setLineWidth(.2);d.line(M,yy+6.6,M+110,yy+6.6);
-  if(!esTotal&&ESTCOL[e]){d.setFillColor.apply(d,rgb(ESTCOL[e][0]));d.rect(M+2,yy+1.6,3.4,3.4,'F')}
-  d.setFont('helvetica','bold');d.setFontSize(7.4);
-  if(esTotal)d.setTextColor(AZUL[0],AZUL[1],AZUL[2]);else d.setTextColor(60,70,85);
-  d.text(e,M+7.5,yy+4.5);
-  d.text(String(n),M+108,yy+4.5,{align:'right'});
-  yy+=6.6;
- });
- const ctr=porContratista(list);
- const X=M+118,CW=[50,10,11,10,12,10,12,11];
- const CHEADS=['CONTRATISTA','PEND','PROC','COT','COMP','DEF','TERM','TOTAL'];
- function cHead(cy){
-  d.setFillColor(AZUL[0],AZUL[1],AZUL[2]);d.rect(X,cy,CW.reduce((a,b)=>a+b,0),7.5,'F');
-  d.setTextColor(255,255,255);d.setFont('helvetica','bold');d.setFontSize(5.9);
-  let xx=X;
-  CHEADS.forEach((h,k)=>{if(k===0)d.text(h,xx+2,cy+4.9);else d.text(h,xx+CW[k]-1,cy+4.9,{align:'right'});xx+=CW[k]});
-  return cy+7.5;
+ function cabecera(){
+  encabezadoPagina();
+  d.setFont('helvetica','bold');d.setFontSize(14);d.setTextColor(0,0,0);
+  d.text('LISTA DE DETALLES PENDIENTES',PW/2,22,{align:'center'});
+  d.setFontSize(10);d.text((p.name||'').toUpperCase(),PW/2,27.6,{align:'center'});
+  d.setFont('helvetica','normal');d.setFontSize(7);d.text('GUINDI ARQUITECTOS',PW/2,32,{align:'center'});
+  d.setFontSize(6.8);d.text('PROYECTO:',MX+17,23.4,{align:'right'});
+  d.setLineWidth(.3);d.rect(MX+18.6,20.3,62,4.6,'S');
+  d.setFont('helvetica','bold');d.setFontSize(8.5);
+  d.text((p.name||'').toUpperCase(),MX+18.6+31,23.5,{align:'center'});
+  d.setFont('helvetica','normal');d.setFontSize(6.8);
+  d.text('CONTRATISTA GENERAL',MX+17,29.8,{align:'right'});
+  d.rect(MX+18.6,26.7,62,4.4,'S');
+  d.setFont('helvetica','bold');d.setFontSize(8.5);
+  d.text('GUINDI ARQUITECTOS',MX+18.6+31,29.9,{align:'center'});
+  if(logo){try{d.addImage(logo,'PNG',PW-MX-50,19,50,50*(222/880))}catch(e){}}
+  y=37;
+  colHead();
  }
- d.setFont('helvetica','bold');d.setFontSize(11);d.setTextColor(AZUL[0],AZUL[1],AZUL[2]);
- d.text('POR CONTRATISTA',X,38);
- let cy=cHead(44);
- ctr.forEach(c=>{
-  if(cy>BOT-4){d.addPage();header();cy=cHead(44)}
-  d.setDrawColor(228,232,237);d.setLineWidth(.2);d.line(X,cy+6,X+CW.reduce((a,b)=>a+b,0),cy+6);
-  d.setFont('helvetica','bold');d.setFontSize(6.8);d.setTextColor(60,70,85);
-  d.text(d.splitTextToSize(c.name,CW[0]-4).slice(0,1),X+2,cy+4.4);
-  const nums=[c.c.PENDIENTE,c.c['EN PROCESO'],c.c.COTIZACION,c.c.COMPRA,c.c.DEFINICION,c.c.TERMINADO,c.total];
-  let xx=X+CW[0];
-  nums.forEach((n,k)=>{d.setFont('helvetica',k===6?'bold':'normal');
-   d.text(String(n),xx+CW[1+k]-1,cy+4.4,{align:'right'});xx+=CW[1+k]});
-  cy+=6;
+ function nuevaPagina(){d.addPage();encabezadoPagina();y=16;colHead()}
+ function fila(vals){
+  d.setFont('helvetica','normal');
+  const nl=Math.max(d.splitTextToSize(String(vals[2]==null?'':vals[2]),COLS[2][1]-2.6).length,
+                    d.splitTextToSize(String(vals[8]==null?'':vals[8]),COLS[8][1]-2.6).length,1);
+  const h=Math.max(4.4,nl*2.4+2.0);
+  if(y+h>BOT)nuevaPagina();
+  let x=MX;
+  COLS.forEach((c,k)=>{
+   const v=vals[k];
+   const est=k===6?String(v==null?'':v).toUpperCase():'';
+   const fill=est&&ESTFILL[est]?ESTFILL[est]:null;
+   celda(x,y,c[1],h,v,{fill:fill,size:SIZES[k],align:(k===2||k===8)?'left':'center'});
+   x+=c[1];
+  });
+  y+=h;
+ }
+ function filaGrupo(sem,area){
+  const h=4.9;
+  if(y+h>BOT)nuevaPagina();
+  let x=MX;
+  COLS.forEach((c,k)=>{
+   const v=k===0?String(sem):(k===2?area:'');
+   celda(x,y,c[1],h,v,{bold:true,fill:GRUPO,size:6.4});
+   x+=c[1];
+  });
+  y+=h;
+ }
+ cabecera();
+ const semanas=[...new Set(list.map(i=>i.sem))].sort((a,b)=>a-b);
+ semanas.forEach(sem=>{
+  const delSem=list.filter(i=>i.sem===sem);
+  const areas=[];
+  delSem.forEach(i=>{const k=(i.g||'')+'|'+i.area;if(!areas.some(a=>a.k===k))areas.push({k:k,g:i.g,area:i.area})});
+  areas.sort((a,b)=>(p.areas.findIndex(x=>x.a===a.area&&(x.g||'')===(a.g||'')))-(p.areas.findIndex(x=>x.a===b.area&&(x.g||'')===(b.g||''))));
+  areas.forEach(ar=>{
+   const its=delSem.filter(i=>((i.g||'')+'|'+i.area)===ar.k);
+   filaGrupo(sem,gTxt(its[0]).toUpperCase());
+   its.forEach(i=>{
+    fila([String(i.sem),aLab({g:i.g,a:i.area}),i.desc||'',i.contr||'',fNum(i.ini),fNum(i.fin),i.est||'','',i.com||'']);
+   });
+  });
  });
+ /* ---------- hoja de conteo, en página aparte ---------- */
+ d.addPage();
+ encabezadoPagina();
+ const X0=MX+13.4,LBL=31.3,DESC=93.4,CN=18,PC=18;
+ const cnt={};EST.forEach(e=>cnt[e]=0);
+ list.forEach(i=>{const e=String(i.est||'').toUpperCase();cnt[e]=(cnt[e]||0)+1});
+ const tot=list.length;
+ let cy=28;
+ ESTORD.forEach(e=>{
+  celda(X0,cy,LBL,5.8,e,{fill:ESTFILL[e],size:6.8});
+  celda(X0+LBL,cy,DESC,5.8,ESTDESC[e]||'',{align:'left',size:6.8});
+  celda(X0+LBL+DESC,cy,CN,5.8,String(cnt[e]||0),{align:'right',size:6.8});
+  celda(X0+LBL+DESC+CN,cy,PC,5.8,(tot?Math.round((cnt[e]||0)/tot*100):0)+'%',{align:'right',size:6.8});
+  cy+=5.8;
+ });
+ celda(X0,cy,LBL,5.8,'',{});
+ celda(X0+LBL,cy,DESC,5.8,'TOTAL',{align:'right',bold:true,size:6.8});
+ celda(X0+LBL+DESC,cy,CN,5.8,String(tot),{align:'right',bold:true,size:6.8});
+ celda(X0+LBL+DESC+CN,cy,PC,5.8,(tot?'100%':'0%'),{align:'right',bold:true,size:6.8});
  const N=d.getNumberOfPages();
- for(let i=1;i<=N;i++){
-  d.setPage(i);
-  d.setDrawColor(205,210,216);d.setLineWidth(.2);d.line(M,PH-9.5,PW-M,PH-9.5);
-  d.setFont('helvetica','normal');d.setFontSize(7);d.setTextColor(130);
-  d.text('GUINDI ARQUITECTOS · '+(p.name||''),M,PH-5.6);
-  d.text('Página '+i+' de '+N,PW-M,PH-5.6,{align:'right'});
- }
+ for(let i=1;i<=N;i++){d.setPage(i);pie(i,N)}
  d.save('punch-list-'+nombreArchivo(p.name)+'-'+fechaHoyISO()+'.pdf');
  toast('PDF listo');
 }
