@@ -461,9 +461,9 @@ async function exportXlsx(){
 }
 
 /* ---------- PDF ---------- */
-const ESTFILL={PENDIENTE:[255,0,0],'EN PROCESO':[255,192,0],TERMINADO:[146,208,80],COTIZACION:[237,125,49],COMPRA:[112,48,160],DEFINICION:[182,134,218]};
-const ESTDESC={DEFINICION:'Trabajo en proceso de definicion',COTIZACION:'Trabajo en proceso de cotización',COMPRA:'Puntos que requieren realizar compra',PENDIENTE:'Trabajo sin iniciarse','EN PROCESO':'Tarea en proceso de ejecución',TERMINADO:'Traea terminada'};
-const ESTORD=['DEFINICION','COTIZACION','COMPRA','PENDIENTE','EN PROCESO','TERMINADO'];
+const ESTFILL={DEFINICION:[182,134,218],COTIZACION:null,'VALIDAR PPTO':[0,176,240],COMPRA:[112,48,160],PENDIENTE:[255,0,0],'EN PROCESO':[255,192,0],TERMINADO:[146,208,80]};
+const ESTDESC={DEFINICION:'Trabajo en proceso de definicion',COTIZACION:'Trabajo en proceso de cotización','VALIDAR PPTO':'Cotización en proceso de validación por cliente o admin',COMPRA:'Puntos que requieren realizar compra',PENDIENTE:'Trabajo sin iniciarse','EN PROCESO':'Tarea en proceso de ejecución',TERMINADO:'Traea terminada'};
+const ESTORD=['DEFINICION','COTIZACION','VALIDAR PPTO','COMPRA','PENDIENTE','EN PROCESO','TERMINADO'];
 function logoPlano(){
  return logoURL().then(url=>new Promise(ok=>{
   const i=new Image();
