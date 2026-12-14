@@ -122,8 +122,8 @@ function render(){
  const all=its(),cnt={};EST.forEach(e=>cnt[e]=0);
  all.forEach(i=>cnt[i.est]=(cnt[i.est]||0)+1);
  let h='<button class="chip'+(filt?'':' on')+'" data-f="">Todos <b>'+all.length+'</b></button>';
- EST.forEach(e=>{if(!cnt[e]&&filt!==e)return;const c=ESTCOL[e];
-  h+='<button class="chip'+(filt===e?' on':'')+'" data-f="'+e+'" style="background:'+c[0]+';color:'+c[1]+'">'+e+' <b>'+cnt[e]+'</b></button>'});
+ EST.forEach(e=>{if(!cnt[e]&&filt!==e)return;const c=ESTCOL[e],fill=e==='COTIZACION'?'#ED7D31':c[0];
+  h+='<button class="chip'+(filt===e?' on':'')+'" data-f="'+e+'" style="background:'+fill+';color:'+c[1]+'">'+e+' <b>'+cnt[e]+'</b></button>'});
  $('counts').innerHTML=h;
  const semanas=[...new Set(all.map(i=>i.sem))].sort((a,b)=>a-b);
  $('fWeek').innerHTML='<option value="">Todas las semanas</option>'+semanas.map(w=>'<option value="'+w+'">Semana '+w+'</option>').join('');
