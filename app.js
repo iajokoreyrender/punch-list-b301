@@ -217,6 +217,8 @@ function peOpen(id){
  $('peDesc').value=it?it.desc:'';
  $('peContr').value=it?(it.contr||''):'';
  $('peIni').value=it?(it.ini||''):'';
+ $('peIni').disabled=!!it;
+ $('peIniHint').hidden=!it;
  $('peFin').value=it?(it.fin||''):'';
  $('peEst').innerHTML=EST.map(e=>'<option>'+e+'</option>').join('');
  $('peEst').value=it?it.est:'PENDIENTE';
@@ -233,9 +235,11 @@ function peSave(){
  if(!desc){alert('Escribe la descripción del detalle.');$('peDesc').focus();return}
  const sem=Math.max(0,parseInt($('peSem').value||'0',10)||0);
  let it=peId?S.items.find(x=>x.id===peId):null;
- if(!it){it={id:'i_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),proj:curP,ts:Date.now()};S.items.push(it)}
+ const nuevo=!it;
+ if(nuevo){it={id:'i_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),proj:curP,ts:Date.now()};S.items.push(it)}
  it.sem=sem;it.g=a.g||'';it.area=a.a;it.desc=desc;it.contr=$('peContr').value.trim();
- it.ini=$('peIni').value;it.fin=$('peFin').value;it.est=$('peEst').value;it.com=$('peCom').value.trim();
+ if(nuevo)it.ini=$('peIni').value; /* la fecha de inicio es historia: se fija al crear y no se reescribe */
+ it.fin=$('peFin').value;it.est=$('peEst').value;it.com=$('peCom').value.trim();
  save();$('pe').classList.remove('on');render();toast('Detalle guardado');
 }
 function peDel(){
@@ -462,6 +466,10 @@ async function exportXlsx(){
 
 /* ---------- PDF ---------- */
 const ESTFILL={DEFINICION:[182,134,218],COTIZACION:null,'VALIDAR PPTO':[0,176,240],COMPRA:[112,48,160],PENDIENTE:[255,0,0],'EN PROCESO':[255,192,0],TERMINADO:[146,208,80]};
+/* Hoja de conteo: COTIZACION lleva el naranja ED7D31 que pretende la regla de formato condicional
+   de su archivo (ahi no se pinta porque la regla busca «cotizacion» sin acento y el texto dice
+   «cotización»). Las filas de la lista se quedan como estaban. */
+const ESTFILLCNT=Object.assign({},ESTFILL,{COTIZACION:[237,125,49]});
 const ESTDESC={DEFINICION:'Trabajo en proceso de definicion',COTIZACION:'Trabajo en proceso de cotización','VALIDAR PPTO':'Cotización en proceso de validación por cliente o admin',COMPRA:'Puntos que requieren realizar compra',PENDIENTE:'Trabajo sin iniciarse','EN PROCESO':'Tarea en proceso de ejecución',TERMINADO:'Traea terminada'};
 const ESTORD=['DEFINICION','COTIZACION','VALIDAR PPTO','COMPRA','PENDIENTE','EN PROCESO','TERMINADO'];
 function logoPlano(){
@@ -602,7 +610,7 @@ async function exportPdf(){
  const tot=list.length;
  let cy=28;
  ESTORD.forEach(e=>{
-  celda(X0,cy,LBL,5.8,e,{fill:ESTFILL[e],size:6.8});
+  celda(X0,cy,LBL,5.8,e,{fill:ESTFILLCNT[e],size:6.8});
   celda(X0+LBL,cy,DESC,5.8,ESTDESC[e]||'',{align:'left',size:6.8});
   celda(X0+LBL+DESC,cy,CN,5.8,String(cnt[e]||0),{align:'right',size:6.8});
   celda(X0+LBL+DESC+CN,cy,PC,5.8,(tot?Math.round((cnt[e]||0)/tot*100):0)+'%',{align:'right',size:6.8});
