@@ -183,10 +183,11 @@ function render(){
 }
 function card(i,conArea){
  const c=ESTCOL[i.est]||['#e2e8f0','#475569'];
+ const fill=i.est==='COTIZACION'?'#ED7D31':c[0];
  const fechas=(i.ini?'Inicio '+fCorta(i.ini):'')+(i.fin?' · Término '+fCorta(i.fin):'');
  return '<div class="it" data-id="'+i.id+'">'+
   '<div class="d">'+esc(i.desc)+'</div>'+
-  '<div class="m"><span class="pill" style="background:'+c[0]+';color:'+c[1]+'">'+i.est+'</span>'+
+  '<div class="m"><span class="pill" style="background:'+fill+';color:'+c[1]+'">'+i.est+'</span>'+
    (vista!=='contr'&&i.contr?'<span class="who">'+esc(i.contr)+'</span>':'')+
    '<span>Sem '+i.sem+'</span>'+
    (conArea?'<span>'+esc(gTxt(i))+'</span>':'')+
