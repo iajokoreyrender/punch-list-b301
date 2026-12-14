@@ -218,6 +218,8 @@ function peOpen(id){
  $('peContr').value=it?(it.contr||''):'';
  $('peIni').value=it?(it.ini||''):'';
  $('peIni').disabled=!!it;
+ $('peIni').style.background=it?'#eceff3':'';
+ $('peIni').style.color=it?'#6b7684':'';
  $('peIniHint').hidden=!it;
  $('peFin').value=it?(it.fin||''):'';
  $('peEst').innerHTML=EST.map(e=>'<option>'+e+'</option>').join('');
