@@ -39,7 +39,7 @@ const p2=n=>String(n).padStart(2,'0');
 const rgb=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
 const hoy=new Date();
 
-function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),2400)}
+function toast(t){const el=$('toast');el.textContent=t;el.classList.remove('act');el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>{el.classList.remove('on');el.innerHTML=''},2400)}
 function fCorta(s){if(!s)return '';const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s);return m?((+m[3])+' '+MES3[(+m[2])-1]):s}
 function fLarga(s){if(!s)return '';const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s);return m?((+m[3])+' de '+MESL3[(+m[2])-1]+' del '+m[1]):s}
 function fNum(s){if(!s)return '';const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s);return m?(p2(+m[3])+'/'+p2(+m[2])+'/'+m[1]):s}
@@ -47,6 +47,9 @@ function diasDesde(s){if(!s)return null;const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(
  const d=new Date(+m[1],+m[2]-1,+m[3]);const h=new Date(hoy.getFullYear(),hoy.getMonth(),hoy.getDate());
  return Math.round((h-d)/86400000)}
 function fechaHoyISO(){return hoy.getFullYear()+'-'+p2(hoy.getMonth()+1)+'-'+p2(hoy.getDate())}
+/* La fecha con la que se cierra un detalle se toma al momento de picar el botón, no cuando
+   se abrió la app: el teléfono puede traer la app abierta desde ayer. */
+function hoyISO(){const d=new Date();return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())}
 function loadScript(src){return new Promise((ok,no)=>{
  if(document.querySelector('script[data-src="'+src+'"]'))return ok();
  const s=document.createElement('script');s.src=src;s.dataset.src=src;
@@ -188,6 +191,13 @@ function card(i,conArea){
  const c=ESTCOL[i.est]||['#e2e8f0','#475569'];
  const fill=i.est==='COTIZACION'?'#ED7D31':c[0];
  const fechas=(i.ini?'Inicio '+fCorta(i.ini):'')+(i.fin?' · Término '+fCorta(i.fin):'');
+ const hecho=i.est==='TERMINADO';
+ /* «Ya está hecho»: un toque y el detalle pasa a TERMINADO con la fecha de hoy. No abre el editor.
+    Si ya está terminado, el botón queda como estado y aparece Deshacer cuando hay qué deshacer. */
+ const accion=hecho
+  ? '<div class="acts"><span class="ok">✓ Hecho'+(i.fin?' · '+fCorta(i.fin):'')+'</span>'+
+    (i.undo?'<button type="button" class="undo" data-undo="'+i.id+'">Deshacer</button>':'')+'</div>'
+  : '<div class="acts"><button type="button" class="done" data-done="'+i.id+'">✓ Ya está hecho</button></div>';
  return '<div class="it" data-id="'+i.id+'">'+
   '<div class="d">'+esc(i.desc)+'</div>'+
   '<div class="m"><span class="pill" style="background:'+fill+';color:'+c[1]+'">'+i.est+'</span>'+
@@ -195,7 +205,35 @@ function card(i,conArea){
    '<span>Sem '+i.sem+'</span>'+
    (conArea?'<span>'+esc(gTxt(i))+'</span>':'')+
    (fechas?'<span>'+fechas+'</span>':'')+'</div>'+
-  (i.com?'<div class="c">'+esc(i.com)+'</div>':'')+'</div>';
+  (i.com?'<div class="c">'+esc(i.com)+'</div>':'')+accion+'</div>';
+}
+
+/* ---------- «Ya está hecho» ----------
+   Cierra el detalle de un toque: estatus TERMINADO y fecha de término de hoy, guardada en el
+   teléfono como las demás fechas, para que el Excel y el PDF la lleven. Si fue un error, el
+   aviso trae Deshacer (unos segundos) y el detalle guarda de dónde venía para deshacerlo después. */
+function toastUndo(msg,id){
+ const el=$('toast');
+ el.innerHTML='<span>'+esc(msg)+'</span><button type="button" class="tundo" data-tundo="'+id+'">Deshacer</button>';
+ el.classList.add('on','act');
+ clearTimeout(el._t);
+ el._t=setTimeout(()=>{el.classList.remove('on','act');el.innerHTML=''},9000);
+}
+function marcarHecho(id){
+ const it=S.items.find(x=>x.id===id);if(!it)return;
+ if(it.est==='TERMINADO'){toast('Ese detalle ya está terminado');return}
+ it.undo={est:it.est||'PENDIENTE',fin:it.fin||''};
+ it.est='TERMINADO';it.fin=hoyISO();
+ save();render();
+ toastUndo('Terminado '+fCorta(it.fin),it.id);
+}
+function deshacerHecho(id){
+ const it=S.items.find(x=>x.id===id);if(!it)return;
+ const u=it.undo||{est:'PENDIENTE',fin:''};
+ it.est=u.est||'PENDIENTE';it.fin=u.fin||'';
+ delete it.undo;
+ save();render();
+ toast('Deshecho · '+it.est+(it.fin?' · término '+fCorta(it.fin):' · sin fecha de término'));
 }
 
 /* ---------- editor ---------- */
@@ -246,6 +284,7 @@ function peSave(){
  it.sem=sem;it.g=a.g||'';it.area=a.a;recUltA(p,a);it.desc=desc;it.contr=$('peContr').value.trim();
  if(nuevo)it.ini=$('peIni').value; /* la fecha de inicio es historia: se fija al crear y no se reescribe */
  it.fin=$('peFin').value;it.est=$('peEst').value;it.com=$('peCom').value.trim();
+ delete it.undo; /* si lo cambió a mano, ya no hay qué deshacer */
  save();$('pe').classList.remove('on');render();toast('Detalle guardado');
 }
 function peDel(){
@@ -722,9 +761,14 @@ $('counts').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if
 $('fWeek').addEventListener('change',e=>{fW=e.target.value===''?null:parseInt(e.target.value,10);render()});
 $('fContr').addEventListener('change',e=>{fC=e.target.value||null;render()});
 $('selProj').addEventListener('change',e=>{curP=e.target.value;localStorage.setItem(PKEY,curP);fW=null;fC=null;render()});
+$('toast').addEventListener('click',e=>{const b=e.target.closest('[data-tundo]');if(b)deshacerHecho(b.dataset.tundo)});
 $('list').addEventListener('click',e=>{
  const vb=e.target.closest('[data-v]');
  if(vb){if(vb.dataset.v==='tpl')plantillaB301();else{$('pm').classList.add('on');pmRender();pmForm(null)}return}
+ const bd=e.target.closest('[data-done]');
+ if(bd){marcarHecho(bd.dataset.done);return}
+ const bu=e.target.closest('[data-undo]');
+ if(bu){deshacerHecho(bu.dataset.undo);return}
  const it=e.target.closest('.it');if(it&&it.dataset.id)peOpen(it.dataset.id)});
 $('bAdd').onclick=()=>peOpen(null);
 $('bExp').onclick=()=>{
