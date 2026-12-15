@@ -13,7 +13,8 @@
 <div class="pbar"><label>Proyecto</label><select id="selProj"></select><button id="btnProj" aria-label="Proyectos y áreas">⚙</button></div>
 <div class="tabs" id="tabs"><button data-v="contr" class="on">Por contratista</button><button data-v="area">Por área</button></div>
 <div class="counts" id="counts"></div>
-<div class="frow"><select id="fWeek"></select><select id="fContr"></select></div>
+<div class="sinclave" id="sinClave" hidden></div>
+<div class="frow"><select id="fContr"></select></div>
 <div id="list"></div>
 <div class="bar"><button class="dark" id="bAdd">＋ Detalle</button><button class="pri" id="bExp">Exportar</button></div>
 
@@ -21,9 +22,10 @@
  <div class="stop"><b id="peT">Detalle</b><button class="pri" id="peSave">Guardar</button></div>
  <div class="sscroll">
   <div class="row2">
-   <div><label>Semana</label><input type="number" id="peSem" min="0" step="1" inputmode="numeric"></div>
+   <div><label>Clave del área</label><input type="text" id="peClave" readonly tabindex="-1"></div>
    <div><label>Estatus</label><select id="peEst"></select></div>
   </div>
+  <div class="hint">La clave la pone el área que elijas abajo; ya no se teclea.</div>
   <label>Área</label><select id="peArea"></select>
   <label>Descripción del detalle</label><textarea id="peDesc" placeholder="Ej. Detallar el zoclo junto al muro de la regadera"></textarea>
   <label>Contratista o responsable</label><input type="text" id="peContr" list="peContrList" placeholder="Escribe el nombre" autocomplete="off"><datalist id="peContrList"></datalist>
@@ -49,6 +51,9 @@
   <button class="btn big dark" id="exBk"><span class="ic">⤓</span><span>Guardar respaldo (.json)<small>Todo: proyectos, áreas, detalles y contratistas</small></span></button>
   <button class="btn big" id="exBkIn"><span class="ic">⤒</span><span>Cargar respaldo<small>Reemplaza lo que hay ahora en este teléfono</small></span></button>
   <input type="file" id="bkFile" accept=".json,application/json" hidden>
+  <div class="sep"><span>Limpiar</span></div>
+  <p class="hint" style="font-size:12.5px;margin-top:10px">Borra los detalles que ya están en TERMINADO. Los demás no se tocan.</p>
+  <button class="btn danger" id="exDelDone">Borrar los detalles terminados</button>
  </div>
 </div>
 
