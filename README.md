@@ -17,6 +17,11 @@ fotográficos ni la toca. Un solo archivo de datos por teléfono, sin servidor n
   sugerencia (datalist) la próxima vez.
 - **Estatus**: PENDIENTE, EN PROCESO, TERMINADO, COTIZACION, COMPRA, DEFINICION
   (mismas palabras que el Excel de José, sin acentos).
+- **«Ya está hecho»**: cada detalle trae el botón en la propia lista, sin abrir el editor. Un toque
+  lo pasa a TERMINADO y le pone sola la fecha de término del día; el aviso que sale trae Deshacer, y
+  el detalle guarda de dónde venía para deshacerlo después (con Deshacer la fecha se limpia). La fecha
+  se guarda como las demás, así que el Excel y el PDF la llevan. Si se edita el detalle a mano, el
+  Deshacer deja de aplicar.
 - **Vistas**: por contratista (principal, con conteo por estatus y "desde cuándo")
   y por área, en el orden de áreas del proyecto. La vista por semana se quitó el
   14 dic 2026: la fecha de cada detalle basta. Filtros por estatus, semana y contratista.
