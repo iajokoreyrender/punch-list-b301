@@ -31,6 +31,7 @@ ZONA DE SERVICIO: Recámara de Servicio, Baño de Servicio`;
 /* ---------- estado ---------- */
 let S=null,curP=null,vista='contr',filt=null,fW=null,fC=null;
 let peId=null,pmId=null,logoData=null;
+let ultA={};
 
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -73,6 +74,19 @@ function mismoNombre(g,a){return (g||'').trim().toUpperCase()===(a||'').trim().t
 function aLab(x){return x.a}
 function gTxt(i){return mismoNombre(i.g,i.area)?i.area:((i.g||'')+' · '+i.area)}
 
+/* ---------- área con la que abre un detalle nuevo ----------
+   José recorre el departamento área por área y anota varios detalles seguidos en el
+   mismo espacio. El área se queda en la última que usó en este proyecto, y él la puede
+   cambiar en el editor cuando quiera. Se guarda en el teléfono, por proyecto. */
+const AKEY='guindi.punchlist.area';
+function loadUltA(){try{const d=JSON.parse(localStorage.getItem(AKEY)||'null');
+ if(d&&typeof d==='object')ultA=d}catch(e){ultA={}}}
+function recUltA(p,area){if(!p||!area)return;ultA[p.id]={g:area.g||'',a:area.a};
+ try{localStorage.setItem(AKEY,JSON.stringify(ultA))}catch(e){}}
+function idxUltA(p){const m=p?ultA[p.id]:null;if(!m)return 0;
+ const k=p.areas.findIndex(a=>a.a===m.a&&(a.g||'')===(m.g||''));
+ return k<0?0:k}
+
 /* ---------- almacenamiento ---------- */
 /* La app arranca vacía: no siembra proyectos, detalles ni contratistas. */
 function vacio(){return{projects:[],items:[]}}
@@ -93,7 +107,7 @@ function estOrd(e){const k=EST.indexOf(e);return k<0?99:k}
 function cKey(c){return (c||'SIN CONTRATISTA').trim().toUpperCase()}
 
 /* ---------- render ---------- */
-function setVista(v){vista=v;
+function setVista(v){vista=(v==='area')?'area':'contr';
  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
  $('fContr').hidden=(v==='contr');
  render();window.scrollTo(0,0)}
@@ -167,17 +181,6 @@ function render(){
    if(k!==la){la=k;const n=items.filter(x=>((x.g||'')+'|'+x.area)===k).length;
     out+='<div class="grp ar"><div class="n">'+esc(gTxt(i))+'</div><div class="s">'+n+'</div></div>'}
    out+=card(i,false)});
- }else{
-  const pp=proj();
-  items=items.slice().sort((a,b)=>(a.sem-b.sem)||(aord(pp,a)-aord(pp,b))||(estOrd(a.est)-estOrd(b.est))||(a.ts-b.ts));
-  let lw=null,la=null;
-  items.forEach(i=>{
-   if(i.sem!==lw){lw=i.sem;la=null;const n=items.filter(x=>x.sem===i.sem).length;
-    out+='<div class="grp wk"><div class="n">SEMANA '+i.sem+'</div><div class="s">'+n+(n===1?' detalle':' detalles')+'</div></div>'}
-   const k=(i.g||'')+'|'+i.area;
-   if(k!==la){la=k;const n=items.filter(x=>x.sem===i.sem&&((x.g||'')+'|'+x.area)===k).length;
-    out+='<div class="grp ar"><div class="n">'+esc(gTxt(i))+'</div><div class="s">'+n+'</div></div>'}
-   out+=card(i,false)});
  }
  box.innerHTML=out;
 }
@@ -213,7 +216,7 @@ function peOpen(id){
  const it=id?S.items.find(x=>x.id===id):null;
  peId=it?it.id:null;
  $('peT').textContent=it?'Editar detalle':'Nuevo detalle';
- fillAreas($('peArea'),p.areas,it?p.areas.findIndex(a=>a.a===it.area&&(a.g||'')===(it.g||'')):0);
+ fillAreas($('peArea'),p.areas,it?p.areas.findIndex(a=>a.a===it.area&&(a.g||'')===(it.g||'')):idxUltA(p));
  $('peSem').value=it?it.sem:(S.items.filter(i=>i.proj===curP).map(i=>i.sem).sort((a,b)=>b-a)[0]||1);
  $('peDesc').value=it?it.desc:'';
  $('peContr').value=it?(it.contr||''):'';
@@ -240,7 +243,7 @@ function peSave(){
  let it=peId?S.items.find(x=>x.id===peId):null;
  const nuevo=!it;
  if(nuevo){it={id:'i_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),proj:curP,ts:Date.now()};S.items.push(it)}
- it.sem=sem;it.g=a.g||'';it.area=a.a;it.desc=desc;it.contr=$('peContr').value.trim();
+ it.sem=sem;it.g=a.g||'';it.area=a.a;recUltA(p,a);it.desc=desc;it.contr=$('peContr').value.trim();
  if(nuevo)it.ini=$('peIni').value; /* la fecha de inicio es historia: se fija al crear y no se reescribe */
  it.fin=$('peFin').value;it.est=$('peEst').value;it.com=$('peCom').value.trim();
  save();$('pe').classList.remove('on');render();toast('Detalle guardado');
@@ -752,7 +755,7 @@ $('pmList').addEventListener('click',e=>{
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){['pe','ex','pm'].forEach(id=>$(id).classList.remove('on'))}});
 
 /* ---------- arranque ---------- */
-S=load();
+loadUltA();S=load();
 render();setVista('contr');
 if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
 })();

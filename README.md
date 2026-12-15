@@ -17,8 +17,12 @@ fotográficos ni la toca. Un solo archivo de datos por teléfono, sin servidor n
   sugerencia (datalist) la próxima vez.
 - **Estatus**: PENDIENTE, EN PROCESO, TERMINADO, COTIZACION, COMPRA, DEFINICION
   (mismas palabras que el Excel de José, sin acentos).
-- **Vistas**: por contratista (principal, con conteo por estatus y "desde cuándo"),
-  por área y por semana. Filtros por estatus, semana y contratista.
+- **Vistas**: por contratista (principal, con conteo por estatus y "desde cuándo")
+  y por área, en el orden de áreas del proyecto. La vista por semana se quitó el
+  14 dic 2026: la fecha de cada detalle basta. Filtros por estatus, semana y contratista.
+- **Área al agregar**: el editor abre con la última área usada en ese proyecto, para
+  meter varios detalles seguidos en el mismo espacio sin volver a elegirla. Se puede
+  cambiar cuando haga falta. Si no hay ninguna usada todavía, abre en la primera área.
 - **Exportar**: Excel (.xlsx) y PDF, siempre el proyecto completo (los filtros de la
   pantalla no recortan la exportación; la pantalla de exportar lo dice).
 - **Respaldo**: guardar y cargar un .json con todo (proyectos, áreas, detalles y
@@ -49,7 +53,8 @@ fotográficos ni la toca. Un solo archivo de datos por teléfono, sin servidor n
     {projects:[{id,name,sub,areas:[{g,a}]}],
      items:[{id,proj,sem,g,area,desc,contr,ini,fin,est,com,ts}]}
 
-`ini`/`fin` son 'YYYY-MM-DD'. El proyecto activo va en `guindi.punchlist.proj`.
+`ini`/`fin` son 'YYYY-MM-DD'. El proyecto activo va en `guindi.punchlist.proj` y la
+última área usada de cada proyecto en `guindi.punchlist.area` (`{idProyecto:{g,a}}`).
 
 Como los datos viven en el teléfono, el respaldo es el .json: el Excel y el PDF son
 copias para ver y compartir, no regresan los datos a la app.
