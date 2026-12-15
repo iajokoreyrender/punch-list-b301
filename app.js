@@ -9,34 +9,85 @@
 /* ---------- constantes ---------- */
 const KEY='guindi.punchlist.v1', PKEY='guindi.punchlist.proj';
 const EST=['PENDIENTE','EN PROCESO','TERMINADO','COTIZACION','COMPRA','DEFINICION','VALIDAR PPTO'];
-const ESTCOL={PENDIENTE:['#fef3c7','#92400e'],'EN PROCESO':['#dbeafe','#1d4ed8'],TERMINADO:['#dcfce7','#15803d'],COTIZACION:['#ede9fe','#6d28d9'],COMPRA:['#ccfbf1','#0f766e'],DEFINICION:['#e2e8f0','#475569'],'VALIDAR PPTO':['#cffafe','#0e7490']};
+/* Colores de pantalla: el tono pastel se deriva del color real de la hoja de conteo del PDF
+   (mezclado al 82% con blanco) y la letra es ese mismo color oscurecido hasta pasar 4.5:1.
+   Contraste medido de cada par: DEFINICION 4.70, COTIZACION 4.61, VALIDAR PPTO 4.62,
+   COMPRA 5.95, PENDIENTE 4.64, EN PROCESO 4.71, TERMINADO 4.86. */
+const ESTCOL={DEFINICION:['#f2e9f8','#7c5b94'],COTIZACION:['#fce8da','#a15521'],'VALIDAR PPTO':['#d1f1fc','#00719a'],COMPRA:['#e5daee','#7030a0'],PENDIENTE:['#ffd1d1','#c20000'],'EN PROCESO':['#fff4d1','#8a6800'],TERMINADO:['#ebf7e0','#52742d']};
 /* Los siete estados en el orden en que salen en el Excel de José: es el orden de la lista
    que abre el botón de estado de cada detalle. VALIDAR PPTO ya existía en el Excel y en el
    PDF; se agrega a la lista de la app para que un detalle no pueda quedar en un estado que
    la app no cuenta ni filtra. */
 const ESTMENU=['DEFINICION','COTIZACION','VALIDAR PPTO','COMPRA','PENDIENTE','EN PROCESO','TERMINADO'];
-/* Color de la letra encima del color del estatus. Los seis estados claros llevan su letra oscura;
-   COTIZACION se pinta con el naranja fuerte del Excel (#ED7D31) y ahí la letra va en tinta oscura:
-   blanco sobre ese naranja mide 2.77:1 y no pasa; la tinta del texto mide 5.65:1. */
-const ESTTXT={COTIZACION:'#1b2430'};
-const estTxt=e=>ESTTXT[e]||(ESTCOL[e]||['#e2e8f0','#475569'])[1];
+const estTxt=e=>(ESTCOL[e]||['#e2e8f0','#475569'])[1];
 const MES3=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 const MESL3=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const AZUL=[31,58,95];
 /* Áreas de Ventanas B-301 como plantilla opcional (solo nombres de áreas y su orden;
    no viaja ningún dato de obra). Se cargan con un botón, nunca solas. */
-const TPL_AREAS=`RECÁMARA PRINCIPAL: Vestidor Rec. Ppal., Baño Rec. Ppal., Recámara Principal
+const TPL_AREAS=`RECÁMARA PRINCIPAL: Vestidor Rec. Ppal., Baño Rec. Ppal., Recámara Principal, Terraza Rec. Ppal.
 RECÁMARA NIÑAS: Vestidor Rec. Niñas, Baño Rec. Niñas, Recámara Niñas
 RECÁMARA NIÑOS: Vestidor Rec. Niños, Baño Rec. Niños, Recámara Niños
 ENTRADA PRINCIPAL: Recibidor
-COCINA: Cocina, Alacena
+COCINA: Cocina, Alacena, Terraza Cocina
 BAÑO DE VISITAS / TOILETTE: Toilette
 FAMILY: Desayunador / Family
-SALA: Sala
+SALA: Sala, Terraza Sala
 COMEDOR: Comedor
 LUDOTECA: Ludoteca
 CUARTO DE LAVADO / MÁQUINAS: Cuarto de Servicio
 ZONA DE SERVICIO: Recámara de Servicio, Baño de Servicio`;
+/* La clave de cada área es grupo.subárea (5.1 cocina, 5.2 alacena) y sale sola del orden en que
+   están escritas: el número del grupo y el de la subárea dentro del grupo. */
+const normG=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toUpperCase();
+/* El numero del grupo es el de la jerarquia de B-301, no el lugar que ocupa en la lista: asi la
+   cocina es 5 aunque el proyecto no traiga los grupos de arriba. Un grupo que no esta en la
+   jerarquia toma su lugar en la lista. */
+const NUMGRUPO=(()=>{const m={};let n=0,g='';TPL_AREAS.split('\n').forEach(l=>{const gg=l.split(':')[0];
+ if(gg&&gg!==g){g=gg;n++;m[normG(gg)]=n}});return m})();
+function ponerClaves(ar){
+ let g='',n=0,na=0,corr=0;
+ ar.forEach(x=>{
+  const gg=normG(x.g);
+  if(gg!==g){g=gg;corr++;n=NUMGRUPO[gg]||corr;na=0}
+  na++;
+  x.k=n+'.'+na;
+ });
+ return ar;
+}
+/* Los proyectos que ya existían se crearon con 20 áreas, sin terrazas. Se les agregan en su lugar
+   (1.4, 5.3 y 8.2), sin quitar ni renombrar nada. */
+function migrarTerrazas(p){
+ const faltan=[{g:'RECÁMARA PRINCIPAL',a:'Terraza Rec. Ppal.'},{g:'COCINA',a:'Terraza Cocina'},{g:'SALA',a:'Terraza Sala'}];
+ const norm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toUpperCase();
+ faltan.forEach(f=>{
+  const ya=p.areas.some(x=>norm(x.g)===norm(f.g)&&norm(x.a)===norm(f.a));
+  if(ya)return;
+  const delGrupo=p.areas.map((x,i)=>({x:x,i:i})).filter(o=>norm(o.x.g)===norm(f.g));
+  if(!delGrupo.length)return;
+  const pos=delGrupo[delGrupo.length-1].i+1;
+  p.areas.splice(pos,0,{g:f.g,a:f.a});
+ });
+ return p;
+}
+/* Clave de un detalle: la que trae guardada, o la de su área. Un número suelto de los viejos
+   (semana 50) no es clave: se queda guardado pero la columna sale en blanco. */
+const ES_CLAVE=/^\d+\.\d+$/;
+function claveDe(i){
+ if(!i)return '';
+ if(ES_CLAVE.test(String(i.clave||'')))return String(i.clave);
+ if(ES_CLAVE.test(String(i.sem||'')))return String(i.sem);
+ return '';
+}
+/* Clave del área que está elegida en el selector del editor. */
+function aClave(p,idx){return (p&&p.areas&&p.areas[idx])?(p.areas[idx].k||''):''}
+function cmpClave(a,b){
+ if(!a&&!b)return 0;
+ if(!a)return 1;
+ if(!b)return -1;
+ const pa=a.split('.').map(Number),pb=b.split('.').map(Number);
+ return (pa[0]-pb[0])||(pa[1]-pb[1]);
+}
 
 /* ---------- estado ---------- */
 let S=null,curP=null,vista='contr',filt=null,fW=null,fC=null;
@@ -103,12 +154,17 @@ function idxUltA(p){const m=p?ultA[p.id]:null;if(!m)return 0;
 /* ---------- almacenamiento ---------- */
 /* La app arranca vacía: no siembra proyectos, detalles ni contratistas. */
 function vacio(){return{projects:[],items:[]}}
+let migrado=false;
 function load(){
  let d=null;try{d=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
  if(!d||typeof d!=='object')d=vacio();
  if(!Array.isArray(d.projects))d.projects=[];
  if(!Array.isArray(d.items))d.items=[];
- d.projects.forEach(p=>{if(!Array.isArray(p.areas))p.areas=[]});
+ d.projects.forEach(p=>{if(!Array.isArray(p.areas))p.areas=[];
+  if(p.areas.length){const antes=p.areas.map(a=>a.g+'|'+a.a+'|'+(a.k||'')).join(';');
+   migrarTerrazas(p);ponerClaves(p.areas);
+   if(p.areas.map(a=>a.g+'|'+a.a+'|'+(a.k||'')).join(';')!==antes)migrado=true}
+ });
  curP=localStorage.getItem(PKEY)||(d.projects[0]?d.projects[0].id:null);
  if(!d.projects.some(p=>p.id===curP))curP=d.projects.length?d.projects[0].id:null;
  return d}
@@ -129,7 +185,6 @@ function renderVacio(){
  $('selProj').innerHTML='<option value="">Sin proyecto</option>';
  $('counts').innerHTML='';
  document.querySelector('.frow').hidden=true;
- $('fWeek').innerHTML='<option value="">Todas las semanas</option>';$('fWeek').disabled=true;
  $('fContr').innerHTML='<option value="">Todos los contratistas</option>';$('fContr').disabled=true;
  $('bAdd').disabled=true;
  $('list').innerHTML='<div class="vacio">'+
@@ -143,22 +198,22 @@ function render(){
  const p=proj();
  if(!p){renderVacio();return}
  document.querySelector('.frow').hidden=false;
- $('fWeek').disabled=false;$('fContr').disabled=false;$('bAdd').disabled=false;
+ $('fContr').disabled=false;$('bAdd').disabled=false;
  $('selProj').innerHTML=S.projects.map(x=>'<option value="'+x.id+'">'+esc(x.name)+'</option>').join('');
  $('selProj').value=p.id;
  const all=its(),cnt={};EST.forEach(e=>cnt[e]=0);
  all.forEach(i=>cnt[i.est]=(cnt[i.est]||0)+1);
  let h='<button class="chip'+(filt?'':' on')+'" data-f="">Todos <b>'+all.length+'</b></button>';
- EST.forEach(e=>{if(!cnt[e]&&filt!==e)return;const c=ESTCOL[e],fill=e==='COTIZACION'?'#ED7D31':c[0];
-  h+='<button class="chip'+(filt===e?' on':'')+'" data-f="'+e+'" style="background:'+fill+';color:'+estTxt(e)+'">'+e+' <b>'+cnt[e]+'</b></button>'});
+ EST.forEach(e=>{if(!cnt[e]&&filt!==e)return;const c=ESTCOL[e]||['#e2e8f0','#475569'];
+  h+='<button class="chip'+(filt===e?' on':'')+'" data-f="'+e+'" style="background:'+c[0]+';color:'+c[1]+'">'+e+' <b>'+cnt[e]+'</b></button>'});
  $('counts').innerHTML=h;
- const semanas=[...new Set(all.map(i=>i.sem))].sort((a,b)=>a-b);
- $('fWeek').innerHTML='<option value="">Todas las semanas</option>'+semanas.map(w=>'<option value="'+w+'">Semana '+w+'</option>').join('');
- $('fWeek').value=(fW==null?'':String(fW));
+ const sinClave=all.filter(i=>!claveDe(i)).length;
+ $('sinClave').innerHTML=sinClave?('<b>'+sinClave+'</b> '+(sinClave===1?'detalle sin clave':'detalles sin clave')+' · ábrelo y elige su área para ponerle la clave'):'';
+ $('sinClave').hidden=!sinClave;
  const contrs=[...new Set(all.map(i=>cKey(i.contr)))].sort();
  $('fContr').innerHTML='<option value="">Todos los contratistas</option>'+contrs.map(c=>'<option value="'+esc(c)+'">'+esc(c)+'</option>').join('');
  $('fContr').value=fC||'';
- let items=all.filter(i=>(!filt||i.est===filt)&&(fW==null||i.sem===fW)&&(!fC||cKey(i.contr)===fC));
+ let items=all.filter(i=>(!filt||i.est===filt)&&(!fC||cKey(i.contr)===fC));
  const box=$('list');
  if(!items.length){
   box.innerHTML='<div class="empty">'+(all.length?'No hay detalles con ese filtro.':'Todavía no hay detalles en este proyecto.<br>Toca «＋ Detalle» para agregar el primero.')+'</div>';
@@ -199,7 +254,7 @@ function render(){
 }
 function card(i,conArea){
  const c=ESTCOL[i.est]||['#e2e8f0','#475569'];
- const fill=i.est==='COTIZACION'?'#ED7D31':c[0];
+ const cl=claveDe(i);
  const fechas=(i.ini?'Inicio '+fCorta(i.ini):''); /* la fecha de término se lee dentro del botón «Ya está hecho» */
  const hecho=i.est==='TERMINADO';
  /* Dos botones en cada detalle, sin abrir el editor:
@@ -212,62 +267,44 @@ function card(i,conArea){
   (hecho&&i.fin?'<span class="l2">'+fCorta(i.fin)+'</span>':'')+
   '</button>';
  const bEst='<button type="button" class="best" data-estbtn="'+i.id+'" aria-expanded="'+(estAbierto===i.id?'true':'false')+'"'+
-  ' style="background:'+fill+';color:'+estTxt(i.est)+'"><span>'+i.est+'</span><span class="car">▾</span></button>';
+  ' style="background:'+c[0]+';color:'+c[1]+'"><span>'+i.est+'</span><span class="car">▾</span></button>';
  let menu='';
  if(estAbierto===i.id){
   menu='<div class="estmenu">'+ESTMENU.map(e=>{
-   const cc=ESTCOL[e]||['#e2e8f0','#475569'],ff=e==='COTIZACION'?'#ED7D31':cc[0];
+   const cc=ESTCOL[e]||['#e2e8f0','#475569'];
    return '<button type="button" class="estop'+(e===i.est?' on':'')+'" data-setest="'+i.id+'" data-st="'+e+'"'+
-    ' style="background:'+ff+';color:'+estTxt(e)+'">'+e+'</button>'}).join('')+'</div>';
+    ' style="background:'+cc[0]+';color:'+cc[1]+'">'+e+'</button>'}).join('')+'</div>';
  }
  return '<div class="it" data-id="'+i.id+'">'+
   '<div class="d">'+esc(i.desc)+'</div>'+
   '<div class="m">'+
+   '<span class="cl'+(cl?'':' nok')+'">'+(cl||'Sin clave')+'</span>'+
    (vista!=='contr'&&i.contr?'<span class="who">'+esc(i.contr)+'</span>':'')+
-   '<span>Sem '+i.sem+'</span>'+
    (conArea?'<span>'+esc(gTxt(i))+'</span>':'')+
    (fechas?'<span>'+fechas+'</span>':'')+'</div>'+
   (i.com?'<div class="c">'+esc(i.com)+'</div>':'')+
-  '<div class="acts">'+bHecho+bEst+
-   (i.undo?'<button type="button" class="undo" data-undo="'+i.id+'">Deshacer</button>':'')+
-  '</div>'+menu+'</div>';
+  '<div class="acts">'+bHecho+bEst+'</div>'+menu+'</div>';
 }
 
 /* ---------- «Ya está hecho» y el botón de estado ----------
    Cierra el detalle de un toque: estatus TERMINADO y fecha de término de hoy, guardada en el
-   teléfono como las demás fechas, para que el Excel y el PDF la lleven. Si fue un error, el
-   aviso trae Deshacer (unos segundos) y el detalle guarda de dónde venía para deshacerlo después.
-   El botón de estado usa la misma función: elegir TERMINADO a mano también pone la fecha de hoy,
-   y cualquier otro estado la limpia. */
-function toastUndo(msg,id){
- const el=$('toast');
- el.innerHTML='<span>'+esc(msg)+'</span><button type="button" class="tundo" data-tundo="'+id+'">Deshacer</button>';
- el.classList.add('on','act');
- clearTimeout(el._t);
- el._t=setTimeout(()=>{el.classList.remove('on','act');el.innerHTML=''},9000);
-}
+   teléfono como las demás fechas, para que el Excel y el PDF la lleven. El botón de estado usa la
+   misma función: elegir TERMINADO a mano también pone la fecha de hoy, y cualquier otro estado la
+   limpia. No hay Deshacer: para regresar un detalle se elige otro estado en el mismo botón. */
 function setEstado(id,nuevo){
  const it=S.items.find(x=>x.id===id);if(!it)return;
  estAbierto=null;
  if(it.est===nuevo){render();return}
- it.undo={est:it.est||'PENDIENTE',fin:it.fin||''};
  it.est=nuevo;
  if(nuevo==='TERMINADO')it.fin=hoyISO();else it.fin='';
+ delete it.undo;
  save();render();
- toastUndo(nuevo==='TERMINADO'?('Terminado '+fCorta(it.fin)):('Estado: '+nuevo),it.id);
+ toast(nuevo==='TERMINADO'?('Terminado '+fCorta(it.fin)):('Estado: '+nuevo));
 }
 function marcarHecho(id){
  const it=S.items.find(x=>x.id===id);if(!it)return;
  if(it.est==='TERMINADO'){toast('Ese detalle ya está terminado');return}
  setEstado(id,'TERMINADO');
-}
-function deshacerHecho(id){
- const it=S.items.find(x=>x.id===id);if(!it)return;
- const u=it.undo||{est:'PENDIENTE',fin:''};
- it.est=u.est||'PENDIENTE';it.fin=u.fin||'';
- delete it.undo;
- save();render();
- toast('Deshecho · '+it.est+(it.fin?' · término '+fCorta(it.fin):' · sin fecha de término'));
 }
 
 /* ---------- editor ---------- */
@@ -289,7 +326,7 @@ function peOpen(id){
  peId=it?it.id:null;
  $('peT').textContent=it?'Editar detalle':'Nuevo detalle';
  fillAreas($('peArea'),p.areas,it?p.areas.findIndex(a=>a.a===it.area&&(a.g||'')===(it.g||'')):idxUltA(p));
- $('peSem').value=it?it.sem:(S.items.filter(i=>i.proj===curP).map(i=>i.sem).sort((a,b)=>b-a)[0]||1);
+ $('peClave').value=it?(claveDe(it)||'sin clave'):'';
  $('peDesc').value=it?it.desc:'';
  $('peContr').value=it?(it.contr||''):'';
  $('peIni').value=it?(it.ini||''):'';
@@ -301,6 +338,7 @@ function peOpen(id){
  $('peEst').innerHTML=EST.map(e=>'<option>'+e+'</option>').join('');
  $('peEst').value=it?it.est:'PENDIENTE';
  $('peCom').value=it?(it.com||''):'';
+ $('peClave').value=aClave(p,it?p.areas.findIndex(x=>x.a===it.area&&(x.g||'')===(it.g||'')):idxUltA(p));
  const cs=[...new Set(S.items.map(x=>(x.contr||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
  $('peContrList').innerHTML=cs.map(c=>'<option value="'+esc(c)+'">').join('');
  $('peDelete').hidden=!it;
@@ -311,15 +349,25 @@ function peSave(){
  const desc=$('peDesc').value.trim();
  if(!a){alert('Elige el área del detalle.');return}
  if(!desc){alert('Escribe la descripción del detalle.');$('peDesc').focus();return}
- const sem=Math.max(0,parseInt($('peSem').value||'0',10)||0);
  let it=peId?S.items.find(x=>x.id===peId):null;
  const nuevo=!it;
  if(nuevo){it={id:'i_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),proj:curP,ts:Date.now()};S.items.push(it)}
- it.sem=sem;it.g=a.g||'';it.area=a.a;recUltA(p,a);it.desc=desc;it.contr=$('peContr').value.trim();
+ it.clave=a.k||'';it.g=a.g||'';it.area=a.a;recUltA(p,a);it.desc=desc;it.contr=$('peContr').value.trim();
  if(nuevo)it.ini=$('peIni').value; /* la fecha de inicio es historia: se fija al crear y no se reescribe */
  it.fin=$('peFin').value;it.est=$('peEst').value;it.com=$('peCom').value.trim();
- delete it.undo; /* si lo cambió a mano, ya no hay qué deshacer */
+
  save();$('pe').classList.remove('on');render();toast('Detalle guardado');
+}
+/* ---------- borrar los detalles terminados ----------
+   Solo toca los que están en TERMINADO. Pide confirmación diciendo cuántos son. */
+function borrarTerminados(){
+ const term=S.items.filter(i=>i.proj===curP&&i.est==='TERMINADO');
+ if(!term.length){toast('No hay detalles terminados en este proyecto');return}
+ const n=term.length;
+ if(!confirm('Se van a borrar '+n+(n===1?' detalle terminado':' detalles terminados')+' de este proyecto.\n\nLos que no están terminados no se tocan. Esto no se puede deshacer. ¿Continuar?'))return;
+ S.items=S.items.filter(i=>!(i.proj===curP&&i.est==='TERMINADO'));
+ save();$('ex').classList.remove('on');filt=null;render();
+ toast(n+(n===1?' detalle terminado borrado':' detalles terminados borrados'));
 }
 function peDel(){
  const it=S.items.find(x=>x.id===peId);if(!it)return;
@@ -387,7 +435,7 @@ function pmDel(){
 /* ---------- datos para exportar ---------- */
 function listaOrdenada(){
  const p=proj();
- return its().slice().sort((a,b)=>(a.sem-b.sem)||(aord(p,a)-aord(p,b))||(estOrd(a.est)-estOrd(b.est))||(a.ts-b.ts));
+ return its().slice().sort((a,b)=>cmpClave(claveDe(a),claveDe(b))||(aord(p,a)-aord(p,b))||(estOrd(a.est)-estOrd(b.est))||(a.ts-b.ts));
 }
 function porContratista(list){
  const g={};
@@ -447,7 +495,7 @@ async function exportXlsx(){
  const v2=ws.getCell('D4');
  v2.value='GUINDI ARQUITECTOS';v2.font={name:'Calibri',bold:true,size:9,color:{argb:NEG}};
  v2.alignment={horizontal:'center',vertical:'center'};v2.border={right:thin,bottom:thin};
- const HDR={A:'SEMANA',B:'SEMANA',C:'AREA',D:'DESCRIPCIÓN',E:'CONTRATISTA',F:'FECHA\nINICIO',G:'FECHA\nTERMINO',H:'ESTATUS',J:'COMENTARIO'};
+ const HDR={A:'CLAVE',B:'SEMANA',C:'ÁREA',D:'DESCRIPCIÓN',E:'CONTRATISTA',F:'FECHA\nINICIO',G:'FECHA\nTÉRMINO',H:'ESTATUS',J:'COMENTARIO'};
  Object.keys(HDR).forEach(k=>{
   const c=ws.getCell(k+'6');
   c.value=HDR[k];
@@ -460,7 +508,7 @@ async function exportXlsx(){
  ci.font={name:'Calibri',size:8};ci.fill={type:'pattern',pattern:'solid',fgColor:{argb:BLANCO}};
  ci.alignment={horizontal:'center',vertical:'center'};ci.border=bI;
  const ord=i=>{const k=p.areas.findIndex(a=>a.a===i.area&&(a.g||'')===(i.g||''));return k<0?'':k+1};
- const semanas=[...new Set(list.map(i=>i.sem))].sort((a,b)=>a-b);
+ const claves=[...new Set(list.map(i=>claveDe(i)))].sort(cmpClave);
  let r=7;
  const estData=(c,opts)=>{
   const o=opts||{};
@@ -469,15 +517,15 @@ async function exportXlsx(){
   c.fill={type:'pattern',pattern:'solid',fgColor:{argb:o.fill||BLANCO}};
   c.border=o.border||bThin;
  };
- semanas.forEach(sem=>{
-  const delSem=list.filter(i=>i.sem===sem);
+ claves.forEach(cl=>{
+  const delSem=list.filter(i=>claveDe(i)===cl);
   const areas=[];
   delSem.forEach(i=>{const k=(i.g||'')+'|'+i.area;if(!areas.some(a=>a.k===k))areas.push({k:k,g:i.g,area:i.area})});
   areas.sort((a,b)=>(p.areas.findIndex(x=>x.a===a.area&&(x.g||'')===(a.g||'')))-(p.areas.findIndex(x=>x.a===b.area&&(x.g||'')===(b.g||''))));
   areas.forEach(ar=>{
    const its=delSem.filter(i=>((i.g||'')+'|'+i.area)===ar.k);
    const rowH=ws.getRow(r);
-   const ca=rowH.getCell(1);ca.value=sem;estData(ca);
+   const ca=rowH.getCell(1);ca.value=cl||'';estData(ca);
    const cb=rowH.getCell(2);cb.value=its[0]?ord(its[0]):'';estData(cb);
    const cc=rowH.getCell(3);cc.value='';estData(cc);
    const cd=rowH.getCell(4);cd.value=gTxt(its[0]).toUpperCase();estData(cd,{bold:true});
@@ -485,7 +533,7 @@ async function exportXlsx(){
    rowH.height=12.75;r++;
    its.forEach(i=>{
     const row=ws.getRow(r);
-    const v={1:null,2:ord(i),3:aLab({g:i.g,a:i.area}),4:i.desc||'',5:i.contr||'',6:i.ini||null,7:i.fin||null,8:i.est,9:null,10:i.com||''};
+    const v={1:claveDe(i)||'',2:ord(i),3:aLab({g:i.g,a:i.area}),4:i.desc||'',5:i.contr||'',6:i.ini||null,7:i.fin||null,8:i.est,9:null,10:i.com||''};
     for(let k=1;k<=10;k++){
      const c=row.getCell(k);
      if(k===6||k===7){
@@ -493,7 +541,8 @@ async function exportXlsx(){
      }else{
       c.value=(v[k]==null?'':v[k]);
      }
-     estData(c,{h:(k===4||k===10)?'left':'center',border:k===9?bI:(k===10?bJ:bThin)});
+     const f8=(k===8&&ESTFILL[String(v[8]||'').toUpperCase()])?('FF'+ESTFILL[String(v[8]).toUpperCase()].map(x=>x.toString(16).padStart(2,'0')).join('').toUpperCase()):null;
+     estData(c,{h:(k===4||k===10)?'left':'center',border:k===9?bI:(k===10?bJ:bThin),fill:f8||undefined});
     }
     row.height=12.75;r++;
    });
@@ -544,11 +593,11 @@ async function exportXlsx(){
 }
 
 /* ---------- PDF ---------- */
-const ESTFILL={DEFINICION:[182,134,218],COTIZACION:null,'VALIDAR PPTO':[0,176,240],COMPRA:[112,48,160],PENDIENTE:[255,0,0],'EN PROCESO':[255,192,0],TERMINADO:[146,208,80]};
-/* Hoja de conteo: COTIZACION lleva el naranja ED7D31 que pretende la regla de formato condicional
-   de su archivo (ahi no se pinta porque la regla busca «cotizacion» sin acento y el texto dice
-   «cotización»). Las filas de la lista se quedan como estaban. */
-const ESTFILLCNT=Object.assign({},ESTFILL,{COTIZACION:[237,125,49]});
+const ESTFILL={DEFINICION:[182,134,218],COTIZACION:[237,125,49],'VALIDAR PPTO':[0,176,240],COMPRA:[112,48,160],PENDIENTE:[255,0,0],'EN PROCESO':[255,192,0],TERMINADO:[146,208,80]};
+/* COTIZACION se pinta en la lista con el naranja ED7D31, igual que en la hoja de conteo. En el
+   archivo original la regla de formato condicional lo deja en blanco porque busca «cotizacion»
+   sin acento y el texto dice «cotización»; José pidió que aquí sí se pinte. */
+const ESTFILLCNT=ESTFILL;
 const ESTDESC={DEFINICION:'Trabajo en proceso de definicion',COTIZACION:'Trabajo en proceso de cotización','VALIDAR PPTO':'Cotización en proceso de validación por cliente o admin',COMPRA:'Puntos que requieren realizar compra',PENDIENTE:'Trabajo sin iniciarse','EN PROCESO':'Tarea en proceso de ejecución',TERMINADO:'Traea terminada'};
 const ESTORD=['DEFINICION','COTIZACION','VALIDAR PPTO','COMPRA','PENDIENTE','EN PROCESO','TERMINADO'];
 function logoPlano(){
@@ -575,7 +624,7 @@ async function exportPdf(){
  const logo=await logoPlano();
  const d=new J({unit:'mm',format:'a4',orientation:'landscape'});
  const PW=297,PH=210,MX=17.8,BOT=PH-17;
- const COLS=[['SEMANA',13.4],['AREA',31.3],['DESCRIPCIÓN',93.4],['CONTRATISTA',17.6],['FECHA\nINICIO',14.0],['FECHA\nTERMINO',15.5],['ESTATUS',17.0],['',2.1],['COMENTARIO',57.1]];
+ const COLS=[['CLAVE',13.4],['ÁREA',31.3],['DESCRIPCIÓN',93.4],['CONTRATISTA',17.6],['FECHA\nINICIO',14.0],['FECHA\nTÉRMINO',15.5],['ESTATUS',17.0],['',2.1],['COMENTARIO',57.1]];
  const SIZES=[6.0,6.0,6.2,6.0,5.7,5.7,5.7,6.2,6.0];
  const GRIS=[207,207,207],GRUPO=[128,128,128];
  let y=0;
@@ -654,29 +703,29 @@ async function exportPdf(){
   });
   y+=h;
  }
- function filaGrupo(sem,area){
+ function filaGrupo(cl,area){
   const h=4.9;
   if(y+h>BOT)nuevaPagina();
   let x=MX;
   COLS.forEach((c,k)=>{
-   const v=k===0?String(sem):(k===2?area:'');
+   const v=k===0?String(cl):(k===2?area:'');
    celda(x,y,c[1],h,v,{bold:true,fill:GRUPO,size:6.4});
    x+=c[1];
   });
   y+=h;
  }
  cabecera();
- const semanas=[...new Set(list.map(i=>i.sem))].sort((a,b)=>a-b);
- semanas.forEach(sem=>{
-  const delSem=list.filter(i=>i.sem===sem);
+ const claves=[...new Set(list.map(i=>claveDe(i)))].sort(cmpClave);
+ claves.forEach(cl=>{
+  const delSem=list.filter(i=>claveDe(i)===cl);
   const areas=[];
   delSem.forEach(i=>{const k=(i.g||'')+'|'+i.area;if(!areas.some(a=>a.k===k))areas.push({k:k,g:i.g,area:i.area})});
   areas.sort((a,b)=>(p.areas.findIndex(x=>x.a===a.area&&(x.g||'')===(a.g||'')))-(p.areas.findIndex(x=>x.a===b.area&&(x.g||'')===(b.g||''))));
   areas.forEach(ar=>{
    const its=delSem.filter(i=>((i.g||'')+'|'+i.area)===ar.k);
-   filaGrupo(sem,gTxt(its[0]).toUpperCase());
+   filaGrupo(cl||'',gTxt(its[0]).toUpperCase());
    its.forEach(i=>{
-    fila([String(i.sem),aLab({g:i.g,a:i.area}),i.desc||'',i.contr||'',fNum(i.ini),fNum(i.fin),i.est||'','',i.com||'']);
+    fila([claveDe(i)||'',aLab({g:i.g,a:i.area}),i.desc||'',i.contr||'',fNum(i.ini),fNum(i.fin),i.est||'','',i.com||'']);
    });
   });
  });
@@ -722,7 +771,7 @@ function backupObj(){
   proyectoActivo:curP||null,
   proyectos:S.projects.map(p=>({id:p.id,name:p.name||'',sub:p.sub||'',
    areas:(p.areas||[]).map(a=>({g:a.g||'',a:a.a||''}))})),
-  detalles:S.items.map(i=>({id:i.id,proyecto:i.proj,ts:i.ts,semana:i.sem,grupo:i.g||'',area:i.area||'',
+  detalles:S.items.map(i=>({id:i.id,proyecto:i.proj,ts:i.ts,clave:claveDe(i),semana:i.sem,grupo:i.g||'',area:i.area||'',
    descripcion:i.desc||'',contratista:i.contr||'',inicio:i.ini||'',termino:i.fin||'',estatus:i.est||'PENDIENTE',comentario:i.com||''}))};
 }
 function exportBackup(){
@@ -760,10 +809,11 @@ function limpiarImport(d){
   let pid=txt(i.proyecto!==undefined?i.proyecto:i.proj).trim();
   if(!ids[pid])pid=out.projects[0].id;
   const est=EST.indexOf(txt(i.estatus||i.est).trim())>=0?txt(i.estatus||i.est).trim():'PENDIENTE';
-  const sem=Math.max(0,parseInt(i.semana!==undefined?i.semana:i.sem,10)||0);
+  const sem=txt(i.semana!==undefined?i.semana:i.sem).trim();
+  const clv=txt(i.clave).trim();
   const f1=txt(i.inicio!==undefined?i.inicio:i.ini).trim(), f2=txt(i.termino!==undefined?i.termino:i.fin).trim();
   out.items.push({id:txt(i.id).trim()||('i_imp'+k.toString(36)+Date.now().toString(36).slice(-4)),
-   proj:pid,ts:parseInt(i.ts,10)||(Date.now()+k),sem:sem,
+   proj:pid,ts:parseInt(i.ts,10)||(Date.now()+k),clave:ES_CLAVE.test(clv)?clv:(ES_CLAVE.test(sem)?sem:''),sem:ES_CLAVE.test(sem)?'':sem,
    g:txt(i.grupo!==undefined?i.grupo:i.g).trim(),area:txt(i.area).trim(),desc:desc,
    contr:txt(i.contratista!==undefined?i.contratista:i.contr).trim(),
    ini:ESFECHA.test(f1)?f1:'',fin:ESFECHA.test(f2)?f2:'',est:est,
@@ -792,10 +842,8 @@ function importarArchivo(file){
 /* ---------- eventos ---------- */
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setVista(b.dataset.v)});
 $('counts').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;estAbierto=null;filt=b.dataset.f||null;render()});
-$('fWeek').addEventListener('change',e=>{estAbierto=null;fW=e.target.value===''?null:parseInt(e.target.value,10);render()});
 $('fContr').addEventListener('change',e=>{estAbierto=null;fC=e.target.value||null;render()});
 $('selProj').addEventListener('change',e=>{estAbierto=null;curP=e.target.value;localStorage.setItem(PKEY,curP);fW=null;fC=null;render()});
-$('toast').addEventListener('click',e=>{const b=e.target.closest('[data-tundo]');if(b)deshacerHecho(b.dataset.tundo)});
 $('list').addEventListener('click',e=>{
  const vb=e.target.closest('[data-v]');
  if(vb){if(vb.dataset.v==='tpl')plantillaB301();else{$('pm').classList.add('on');pmRender();pmForm(null)}return}
@@ -805,8 +853,6 @@ $('list').addEventListener('click',e=>{
  if(be){const id=be.dataset.estbtn;estAbierto=(estAbierto===id?null:id);render();return}
  const bs=e.target.closest('[data-setest]');
  if(bs){setEstado(bs.dataset.setest,bs.dataset.st);return}
- const bu=e.target.closest('[data-undo]');
- if(bu){deshacerHecho(bu.dataset.undo);return}
  const it=e.target.closest('.it');if(it&&it.dataset.id)peOpen(it.dataset.id)});
 $('bAdd').onclick=()=>peOpen(null);
 $('bExp').onclick=()=>{
@@ -820,6 +866,8 @@ $('exPdf').onclick=()=>{$('ex').classList.remove('on');exportPdf().catch(e=>aler
 $('exBk').onclick=()=>{if(!S.projects.length&&!S.items.length){alert('Todavía no hay nada que respaldar.');return}exportBackup()};
 $('exBkIn').onclick=()=>$('bkFile').click();
 $('bkFile').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(f)importarArchivo(f);e.target.value=''});
+$('peArea').addEventListener('change',e=>{$('peClave').value=aClave(proj(),parseInt(e.target.value,10))||'sin clave'});
+$('exDelDone').onclick=borrarTerminados;
 $('pmTpl').onclick=plantillaB301;
 $('peSave').onclick=peSave;
 $('peDelete').onclick=peDel;
@@ -837,7 +885,7 @@ $('pmList').addEventListener('click',e=>{
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){['pe','ex','pm'].forEach(id=>$(id).classList.remove('on'));if(estAbierto){estAbierto=null;render()}}});
 
 /* ---------- arranque ---------- */
-loadUltA();S=load();
+loadUltA();S=load();if(migrado)save();
 render();setVista('contr');
 if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
 })();
