@@ -15,13 +15,21 @@ fotográficos ni la toca. Un solo archivo de datos por teléfono, sin servidor n
   estatus y comentario. Sin fotos.
 - **Contratista** es campo abierto; los nombres usados se guardan y aparecen como
   sugerencia (datalist) la próxima vez.
-- **Estatus**: PENDIENTE, EN PROCESO, TERMINADO, COTIZACION, COMPRA, DEFINICION
-  (mismas palabras que el Excel de José, sin acentos).
-- **«Ya está hecho»**: cada detalle trae el botón en la propia lista, sin abrir el editor. Un toque
-  lo pasa a TERMINADO y le pone sola la fecha de término del día; el aviso que sale trae Deshacer, y
-  el detalle guarda de dónde venía para deshacerlo después (con Deshacer la fecha se limpia). La fecha
-  se guarda como las demás, así que el Excel y el PDF la llevan. Si se edita el detalle a mano, el
-  Deshacer deja de aplicar.
+- **Estatus**: DEFINICION, COTIZACION, VALIDAR PPTO, COMPRA, PENDIENTE, EN PROCESO, TERMINADO
+  (las mismas palabras del Excel de José, sin acentos). VALIDAR PPTO ya salía en el Excel y en el
+  PDF; desde el 14 dic 2026 también está en la lista de la app, para que un detalle no pueda quedar
+  en un estado que la app no cuenta ni filtra.
+- **Dos botones por detalle**, en las dos vistas y sin abrir el editor:
+  - **«Ya está hecho»**: un toque lo pasa a TERMINADO y le pone sola la fecha de término del día.
+    Cuando el detalle ya está terminado, la fecha se lee en chiquito dentro del mismo botón; cuando
+    no lo está, ese renglón no aparece.
+  - **El estado**: muestra el estado en el que va, con su color, y al picarlo abre la lista de los
+    siete estados para cambiarlo ahí mismo. Elegir TERMINADO a mano también pone la fecha de hoy;
+    cualquier otro estado la limpia.
+  El aviso de cada cambio trae Deshacer (unos segundos), y el detalle guarda de dónde venía para
+  deshacerlo después: Deshacer regresa el estado anterior y la fecha que tenía. La fecha se guarda
+  como las demás, así que el Excel y el PDF la llevan. Si se edita el detalle a mano, el Deshacer
+  deja de aplicar.
 - **Vistas**: por contratista (principal, con conteo por estatus y "desde cuándo")
   y por área, en el orden de áreas del proyecto. La vista por semana se quitó el
   14 dic 2026: la fecha de cada detalle basta. Filtros por estatus, semana y contratista.
