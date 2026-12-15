@@ -255,17 +255,8 @@ function render(){
 function card(i,conArea){
  const c=ESTCOL[i.est]||['#e2e8f0','#475569'];
  const cl=claveDe(i);
- const fechas=(i.ini?'Inicio '+fCorta(i.ini):''); /* la fecha de término se lee dentro del botón «Ya está hecho» */
- const hecho=i.est==='TERMINADO';
- /* Dos botones en cada detalle, sin abrir el editor:
-    1. «Ya está hecho»: lo cierra con la fecha de hoy, y la fecha se lee en chiquito dentro
-       del mismo botón. Si el detalle no está terminado, ese renglón no aparece.
-    2. El estado en el que va: al picarlo abre la lista de los siete estados para cambiarlo
-       ahí mismo, con el color de cada uno. */
- const bHecho='<button type="button" class="done'+(hecho?' on':'')+'" data-done="'+i.id+'">'+
-  '<span class="l1">✓ Ya está hecho</span>'+
-  (hecho&&i.fin?'<span class="l2">'+fCorta(i.fin)+'</span>':'')+
-  '</button>';
+ const fechas=(i.ini?'Inicio '+fCorta(i.ini):'')+(i.fin?(i.ini?' · ':'')+'Término '+fCorta(i.fin):'');
+ /* Un solo botón visible: el estado actual abre aquí los siete estados. */
  const bEst='<button type="button" class="best" data-estbtn="'+i.id+'" aria-expanded="'+(estAbierto===i.id?'true':'false')+'"'+
   ' style="background:'+c[0]+';color:'+c[1]+'"><span>'+i.est+'</span><span class="car">▾</span></button>';
  let menu='';
@@ -283,14 +274,10 @@ function card(i,conArea){
    (conArea?'<span>'+esc(gTxt(i))+'</span>':'')+
    (fechas?'<span>'+fechas+'</span>':'')+'</div>'+
   (i.com?'<div class="c">'+esc(i.com)+'</div>':'')+
-  '<div class="acts">'+bHecho+bEst+'</div>'+menu+'</div>';
+  '<div class="acts">'+bEst+'</div>'+menu+'</div>';
 }
 
-/* ---------- «Ya está hecho» y el botón de estado ----------
-   Cierra el detalle de un toque: estatus TERMINADO y fecha de término de hoy, guardada en el
-   teléfono como las demás fechas, para que el Excel y el PDF la lleven. El botón de estado usa la
-   misma función: elegir TERMINADO a mano también pone la fecha de hoy, y cualquier otro estado la
-   limpia. No hay Deshacer: para regresar un detalle se elige otro estado en el mismo botón. */
+/* Al elegir TERMINADO se guarda la fecha de hoy. Cualquier otro estado limpia la fecha. */
 function setEstado(id,nuevo){
  const it=S.items.find(x=>x.id===id);if(!it)return;
  estAbierto=null;
@@ -301,12 +288,6 @@ function setEstado(id,nuevo){
  save();render();
  toast(nuevo==='TERMINADO'?('Terminado '+fCorta(it.fin)):('Estado: '+nuevo));
 }
-function marcarHecho(id){
- const it=S.items.find(x=>x.id===id);if(!it)return;
- if(it.est==='TERMINADO'){toast('Ese detalle ya está terminado');return}
- setEstado(id,'TERMINADO');
-}
-
 /* ---------- editor ---------- */
 function fillAreas(sel,areas,val){
  sel.innerHTML='';let g=null,og=null;
@@ -847,8 +828,6 @@ $('selProj').addEventListener('change',e=>{estAbierto=null;curP=e.target.value;l
 $('list').addEventListener('click',e=>{
  const vb=e.target.closest('[data-v]');
  if(vb){if(vb.dataset.v==='tpl')plantillaB301();else{$('pm').classList.add('on');pmRender();pmForm(null)}return}
- const bd=e.target.closest('[data-done]');
- if(bd){marcarHecho(bd.dataset.done);return}
  const be=e.target.closest('[data-estbtn]');
  if(be){const id=be.dataset.estbtn;estAbierto=(estAbierto===id?null:id);render();return}
  const bs=e.target.closest('[data-setest]');
