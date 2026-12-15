@@ -15,6 +15,11 @@ const ESTCOL={PENDIENTE:['#fef3c7','#92400e'],'EN PROCESO':['#dbeafe','#1d4ed8']
    PDF; se agrega a la lista de la app para que un detalle no pueda quedar en un estado que
    la app no cuenta ni filtra. */
 const ESTMENU=['DEFINICION','COTIZACION','VALIDAR PPTO','COMPRA','PENDIENTE','EN PROCESO','TERMINADO'];
+/* Color de la letra encima del color del estatus. Los seis estados claros llevan su letra oscura;
+   COTIZACION se pinta con el naranja fuerte del Excel (#ED7D31) y ahí la letra va en tinta oscura:
+   blanco sobre ese naranja mide 2.77:1 y no pasa; la tinta del texto mide 5.65:1. */
+const ESTTXT={COTIZACION:'#1b2430'};
+const estTxt=e=>ESTTXT[e]||(ESTCOL[e]||['#e2e8f0','#475569'])[1];
 const MES3=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 const MESL3=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const AZUL=[31,58,95];
@@ -145,7 +150,7 @@ function render(){
  all.forEach(i=>cnt[i.est]=(cnt[i.est]||0)+1);
  let h='<button class="chip'+(filt?'':' on')+'" data-f="">Todos <b>'+all.length+'</b></button>';
  EST.forEach(e=>{if(!cnt[e]&&filt!==e)return;const c=ESTCOL[e],fill=e==='COTIZACION'?'#ED7D31':c[0];
-  h+='<button class="chip'+(filt===e?' on':'')+'" data-f="'+e+'" style="background:'+fill+';color:'+c[1]+'">'+e+' <b>'+cnt[e]+'</b></button>'});
+  h+='<button class="chip'+(filt===e?' on':'')+'" data-f="'+e+'" style="background:'+fill+';color:'+estTxt(e)+'">'+e+' <b>'+cnt[e]+'</b></button>'});
  $('counts').innerHTML=h;
  const semanas=[...new Set(all.map(i=>i.sem))].sort((a,b)=>a-b);
  $('fWeek').innerHTML='<option value="">Todas las semanas</option>'+semanas.map(w=>'<option value="'+w+'">Semana '+w+'</option>').join('');
@@ -195,7 +200,7 @@ function render(){
 function card(i,conArea){
  const c=ESTCOL[i.est]||['#e2e8f0','#475569'];
  const fill=i.est==='COTIZACION'?'#ED7D31':c[0];
- const fechas=(i.ini?'Inicio '+fCorta(i.ini):'')+(i.fin?' · Término '+fCorta(i.fin):'');
+ const fechas=(i.ini?'Inicio '+fCorta(i.ini):''); /* la fecha de término se lee dentro del botón «Ya está hecho» */
  const hecho=i.est==='TERMINADO';
  /* Dos botones en cada detalle, sin abrir el editor:
     1. «Ya está hecho»: lo cierra con la fecha de hoy, y la fecha se lee en chiquito dentro
@@ -207,13 +212,13 @@ function card(i,conArea){
   (hecho&&i.fin?'<span class="l2">'+fCorta(i.fin)+'</span>':'')+
   '</button>';
  const bEst='<button type="button" class="best" data-estbtn="'+i.id+'" aria-expanded="'+(estAbierto===i.id?'true':'false')+'"'+
-  ' style="background:'+fill+';color:'+c[1]+'"><span>'+i.est+'</span><span class="car">▾</span></button>';
+  ' style="background:'+fill+';color:'+estTxt(i.est)+'"><span>'+i.est+'</span><span class="car">▾</span></button>';
  let menu='';
  if(estAbierto===i.id){
   menu='<div class="estmenu">'+ESTMENU.map(e=>{
    const cc=ESTCOL[e]||['#e2e8f0','#475569'],ff=e==='COTIZACION'?'#ED7D31':cc[0];
    return '<button type="button" class="estop'+(e===i.est?' on':'')+'" data-setest="'+i.id+'" data-st="'+e+'"'+
-    ' style="background:'+ff+';color:'+cc[1]+'">'+e+'</button>'}).join('')+'</div>';
+    ' style="background:'+ff+';color:'+estTxt(e)+'">'+e+'</button>'}).join('')+'</div>';
  }
  return '<div class="it" data-id="'+i.id+'">'+
   '<div class="d">'+esc(i.desc)+'</div>'+
