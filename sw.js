@@ -1,7 +1,7 @@
 // Service worker de la punch list de GUINDI.
 // Guarda el armazon (HTML, CSS, JS, logo, iconos y las librerias de Excel y PDF)
 // para que la app abra y exporte sin internet. Los datos viven en el telefono.
-const VERSION='punch-v10';
+const VERSION='punch-v11';
 const ARMAZON=['/','/index.html','/app.css','/app.js','/logo.png','/manifest.json',
  '/icon-192.png','/icon-512.png','/icon-maskable-512.png',
  '/vendor/jspdf.umd.min.js','/vendor/exceljs.min.js'];
