@@ -136,6 +136,8 @@ function areasText(ar){const out=[];let g=null,cur=[];
  flush();return out.join('\n')}
 function mismoNombre(g,a){return (g||'').trim().toUpperCase()===(a||'').trim().toUpperCase()}
 function aLab(x){return x.a}
+/* Texto del selector del editor: la clave delante del nombre (5.1 Cocina). */
+function aSel(x){const k=(x&&x.k!=null)?String(x.k).trim():'';return k?k+' '+x.a:x.a}
 function gTxt(i){return mismoNombre(i.g,i.area)?i.area:((i.g||'')+' · '+i.area)}
 
 /* ---------- área con la que abre un detalle nuevo ----------
@@ -295,7 +297,7 @@ function fillAreas(sel,areas,val){
   const gg=x.g||'';
   if(gg!==g){g=gg;og=null;
    if(gg){og=document.createElement('optgroup');og.label=gg;sel.appendChild(og)}}
-  const o=document.createElement('option');o.value=i;o.textContent=aLab(x);
+  const o=document.createElement('option');o.value=i;o.textContent=aSel(x);
   (og||sel).appendChild(o)});
  if(val!=null&&val>=0)sel.value=val;
 }
